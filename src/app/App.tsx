@@ -1,44 +1,100 @@
+import {
+  AlertCircle,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  CircleDollarSign,
+  ClipboardCheck,
+  GraduationCap,
+  LayoutDashboard,
+  Megaphone,
+  MoreHorizontal,
+  Plus,
+  Settings,
+  Trophy,
+  Users,
+  WalletCards,
+} from 'lucide-react'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import './App.css'
 
-const menuItems = [
-  'Visão geral',
-  'Alunos',
-  'Turmas',
-  'Chamada',
-  'Financeiro',
-  'Graduação',
-  'Ranking',
-  'Comunicados',
+const menuGroups = [
+  {
+    label: 'Gestão',
+    items: [
+      { label: 'Visão geral', icon: LayoutDashboard, active: true },
+      { label: 'Alunos', icon: Users },
+      { label: 'Financeiro', icon: WalletCards },
+      { label: 'Turmas', icon: CalendarDays },
+      { label: 'Chamada', icon: ClipboardCheck },
+    ],
+  },
+  {
+    label: 'Academia',
+    items: [
+      { label: 'Graduação', icon: GraduationCap },
+      { label: 'Ranking', icon: Trophy },
+      { label: 'Comunicados', icon: Megaphone },
+    ],
+  },
 ]
 
-const summaryItems = [
+const attentionItems = [
   {
-    label: 'Alunos ativos',
-    value: '84',
-    detail: '+3 neste mês',
-    status: 'neutral',
+    title: '8 alunos estão em atraso',
+    description: 'R$ 780 em mensalidades pendentes',
+    action: 'Ver alunos',
+    type: 'danger',
   },
   {
-    label: 'A receber',
-    value: 'R$ 2.148',
-    detail: '22 mensalidades',
-    status: 'warning',
+    title: '3 mensalidades vencem hoje',
+    description: 'Vale conferir antes do fim do dia',
+    action: 'Ver cobranças',
+    type: 'warning',
   },
   {
-    label: 'Recebido',
-    value: 'R$ 5.720',
-    detail: '62 pagamentos',
-    status: 'success',
-  },
-  {
-    label: 'Em atraso',
-    value: 'R$ 780',
-    detail: '8 alunos',
-    status: 'danger',
+    title: '2 pagamentos precisam de revisão',
+    description: 'Aguardando confirmação manual',
+    action: 'Revisar',
+    type: 'neutral',
   },
 ]
+
+const recentPayments = [
+  {
+    name: 'João Silva',
+    description: 'Pix • hoje, 08:42',
+    value: 'R$ 90',
+  },
+  {
+    name: 'Mariana Costa',
+    description: 'Dinheiro • ontem, 19:18',
+    value: 'R$ 90',
+  },
+  {
+    name: 'Pedro Henrique',
+    description: 'Pix • ontem, 17:05',
+    value: 'R$ 90',
+  },
+]
+
+function getGreeting() {
+  const hour = new Date().getHours()
+
+  if (hour < 12) return 'Bom dia'
+  if (hour < 18) return 'Boa tarde'
+
+  return 'Boa noite'
+}
+
+function getCurrentDate() {
+  return new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date())
+}
 
 function App() {
   return (
@@ -55,159 +111,289 @@ function App() {
           </div>
         </div>
 
-        <nav className="sidebar__nav" aria-label="Navegação principal">
-          {menuItems.map((item, index) => (
-            <button
-              className={`sidebar__item ${
-                index === 0 ? 'sidebar__item--active' : ''
-              }`}
-              key={item}
-              type="button"
-            >
-              {item}
-            </button>
+        <div className="sidebar__content">
+          {menuGroups.map((group) => (
+            <div className="sidebar__group" key={group.label}>
+              <span className="sidebar__label">{group.label}</span>
+
+              <nav aria-label={group.label}>
+                {group.items.map((item) => {
+                  const Icon = item.icon
+
+                  return (
+                    <button
+                      className={`sidebar__item ${
+                        item.active ? 'sidebar__item--active' : ''
+                      }`}
+                      key={item.label}
+                      type="button"
+                    >
+                      <Icon aria-hidden="true" size={18} strokeWidth={1.9} />
+                      <span>{item.label}</span>
+                    </button>
+                  )
+                })}
+              </nav>
+            </div>
           ))}
-        </nav>
+        </div>
 
         <div className="sidebar__footer">
-          <span>Academia Exemplo</span>
-          <small>Professor</small>
+          <div className="academy-avatar">AE</div>
+
+          <div>
+            <strong>Academia Exemplo</strong>
+            <span>Professor</span>
+          </div>
+
+          <Settings aria-hidden="true" size={17} />
         </div>
       </aside>
 
       <main className="main-content">
-        <header className="topbar">
-          <div>
-            <span className="eyebrow">Visão geral</span>
-            <h1>Olá, Brayan</h1>
-            <p>Acompanhe o que precisa da sua atenção hoje.</p>
+        <div className="mobile-header">
+          <div className="mobile-brand">
+            <div className="mobile-brand__mark">M</div>
+            <strong>Mensalize</strong>
           </div>
 
-          <Button>Novo aluno</Button>
+          <button aria-label="Mais opções" type="button">
+            <MoreHorizontal size={22} />
+          </button>
+        </div>
+
+        <header className="topbar">
+          <div>
+            <span className="page-label">Visão geral</span>
+            <h1>{getGreeting()}, Brayan</h1>
+            <p className="current-date">{getCurrentDate()}</p>
+          </div>
+
+          <Button>
+            <Plus aria-hidden="true" size={18} />
+            Novo aluno
+          </Button>
         </header>
 
-        <section className="summary-grid" aria-label="Resumo da academia">
-          {summaryItems.map((item) => (
-            <Card className="summary-card" key={item.label}>
-              <span className="summary-card__label">{item.label}</span>
+        <section className="hero-grid">
+          <Card className="receivable-card">
+            <div className="receivable-card__top">
+              <span>A receber em outubro</span>
 
-              <strong className="summary-card__value">{item.value}</strong>
+              <CircleDollarSign
+                aria-hidden="true"
+                size={24}
+                strokeWidth={1.8}
+              />
+            </div>
 
-              <span
-                className={`summary-card__detail summary-card__detail--${item.status}`}
-              >
-                {item.detail}
-              </span>
-            </Card>
-          ))}
+            <strong className="receivable-card__value">R$ 2.148</strong>
+
+            <div className="receivable-card__bottom">
+              <span>22 mensalidades pendentes</span>
+
+              <button type="button">
+                Ver financeiro
+                <ArrowRight aria-hidden="true" size={16} />
+              </button>
+            </div>
+          </Card>
+
+          <Card className="overdue-card">
+            <div className="overdue-card__icon">
+              <AlertCircle aria-hidden="true" size={21} />
+            </div>
+
+            <div>
+              <span className="overdue-card__label">Em atraso</span>
+              <strong>8 alunos</strong>
+              <p>R$ 780 pendentes</p>
+            </div>
+
+            <button aria-label="Ver alunos em atraso" type="button">
+              <ArrowRight size={18} />
+            </button>
+          </Card>
         </section>
 
-        <div className="dashboard-grid">
-          <Card className="finance-card">
-            <div className="section-heading">
+        <section className="month-summary">
+          <div>
+            <span>Recebido no mês</span>
+            <strong>R$ 5.720</strong>
+          </div>
+
+          <div>
+            <span>Alunos ativos</span>
+            <strong>84</strong>
+          </div>
+
+          <div>
+            <span>recebido</span>
+            <strong>73%</strong>
+          </div>
+
+          <div className="month-summary__progress">
+            <div>
+              <span>previsto em outubro</span>
+              <strong>R$ 7.868</strong>
+            </div>
+
+            <div className="progress">
+              <div className="progress__bar" />
+            </div>
+          </div>
+        </section>
+
+        <div className="dashboard-columns">
+          <div className="dashboard-main">
+            <Card className="attention-card">
+              <div className="section-header">
+                <div>
+                  <span className="section-kicker">Prioridades</span>
+                  <h2>Precisa da sua atenção</h2>
+                </div>
+
+                <span className="section-count">3</span>
+              </div>
+
+              <div className="attention-list">
+                {attentionItems.map((item) => (
+                  <div className="attention-item" key={item.title}>
+                    <div
+                      className={`attention-item__indicator attention-item__indicator--${item.type}`}
+                    />
+
+                    <div className="attention-item__content">
+                      <strong>{item.title}</strong>
+                      <span>{item.description}</span>
+                    </div>
+
+                    <button type="button">
+                      {item.action}
+                      <ArrowRight aria-hidden="true" size={15} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            <Card className="payments-card">
+              <div className="section-header">
+                <div>
+                  <span className="section-kicker">Financeiro</span>
+                  <h2>Recebimentos recentes</h2>
+                </div>
+
+                <button className="text-action" type="button">
+                  Ver todos
+                  <ArrowRight aria-hidden="true" size={15} />
+                </button>
+              </div>
+
+              <div className="payment-list">
+                {recentPayments.map((payment) => (
+                  <div className="payment-item" key={payment.name}>
+                    <div className="payment-item__status">
+                      <CheckCircle2
+                        aria-hidden="true"
+                        size={19}
+                        strokeWidth={2}
+                      />
+                    </div>
+
+                    <div className="payment-item__person">
+                      <strong>{payment.name}</strong>
+                      <span>{payment.description}</span>
+                    </div>
+
+                    <strong className="payment-item__value">
+                      {payment.value}
+                    </strong>
+
+                    <span className="payment-item__badge">Pago</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+
+          <aside className="dashboard-side">
+            <Card className="today-card">
+              <div className="section-header">
+                <div>
+                  <span className="section-kicker">Agenda</span>
+                  <h2>Hoje</h2>
+                </div>
+
+                <CalendarDays
+                  aria-hidden="true"
+                  className="today-card__calendar"
+                  size={21}
+                />
+              </div>
+
+              <div className="today-list">
+                <div className="today-item">
+                  <span className="today-item__time">19:00</span>
+
+                  <div>
+                    <strong>Turma Adulto</strong>
+                    <span>18 alunos matriculados</span>
+                  </div>
+                </div>
+
+                <div className="today-item">
+                  <span className="today-item__time">Hoje</span>
+
+                  <div>
+                    <strong>3 vencimentos</strong>
+                    <span>Mensalidades para acompanhar</span>
+                  </div>
+                </div>
+              </div>
+
+              <button className="today-card__action" type="button">
+                <ClipboardCheck aria-hidden="true" size={17} />
+                Fazer chamada
+              </button>
+            </Card>
+
+            <Card className="quick-payment">
               <div>
-                <span className="eyebrow">Financeiro</span>
-                <h2>Mensalidades</h2>
+                <CircleDollarSign aria-hidden="true" size={22} />
               </div>
 
-              <Button variant="secondary">Ver financeiro</Button>
-            </div>
+              <strong>Recebeu uma mensalidade?</strong>
+              <span>Registre o pagamento em poucos segundos.</span>
 
-            <div className="finance-progress">
-              <div className="finance-progress__header">
-                <span>Recebido neste mês</span>
-                <strong>73%</strong>
-              </div>
-
-              <div
-                className="finance-progress__track"
-                aria-label="73% das mensalidades recebidas"
-              >
-                <div className="finance-progress__bar" />
-              </div>
-
-              <p>
-                R$ 5.720 recebidos de um total previsto de{' '}
-                <strong>R$ 7.868</strong>.
-              </p>
-            </div>
-
-            <div className="finance-list">
-              <div className="finance-list__item">
-                <div>
-                  <strong>João Silva</strong>
-                  <span>Mensalidade de outubro</span>
-                </div>
-
-                <span className="status status--success">Pago</span>
-              </div>
-
-              <div className="finance-list__item">
-                <div>
-                  <strong>Lucas Ferreira</strong>
-                  <span>Venceu em 10 de outubro</span>
-                </div>
-
-                <span className="status status--danger">Atrasado</span>
-              </div>
-
-              <div className="finance-list__item">
-                <div>
-                  <strong>Mariana Costa</strong>
-                  <span>Vence em 20 de outubro</span>
-                </div>
-
-                <span className="status status--warning">Pendente</span>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="quick-actions">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">Atalhos</span>
-                <h2>Ações rápidas</h2>
-              </div>
-            </div>
-
-            <div className="quick-actions__list">
-              <button type="button">
-                <strong>Adicionar aluno</strong>
-                <span>Cadastre um novo aluno</span>
-              </button>
-
-              <button type="button">
-                <strong>Fazer chamada</strong>
-                <span>Registre as presenças da turma</span>
-              </button>
-
-              <button type="button">
-                <strong>Registrar pagamento</strong>
-                <span>Atualize uma mensalidade</span>
-              </button>
-            </div>
-          </Card>
+              <Button>Registrar pagamento</Button>
+            </Card>
+          </aside>
         </div>
       </main>
 
-      <nav className="mobile-nav" aria-label="Navegação mobile">
+      <nav className="mobile-nav" aria-label="Navegação principal">
         <button
           className="mobile-nav__item mobile-nav__item--active"
           type="button"
         >
-          Visão
+          <LayoutDashboard aria-hidden="true" size={20} />
+          <span>Início</span>
         </button>
 
         <button className="mobile-nav__item" type="button">
-          Alunos
+          <Users aria-hidden="true" size={20} />
+          <span>Alunos</span>
         </button>
 
         <button className="mobile-nav__item" type="button">
-          Financeiro
+          <WalletCards aria-hidden="true" size={20} />
+          <span>Financeiro</span>
         </button>
 
         <button className="mobile-nav__item" type="button">
-          Mais
+          <MoreHorizontal aria-hidden="true" size={20} />
+          <span>Mais</span>
         </button>
       </nav>
     </div>
