@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 import {
   AlertCircle,
   ArrowRight,
@@ -8,13 +10,16 @@ import {
   GraduationCap,
   LayoutDashboard,
   Megaphone,
+  Menu,
   MoreHorizontal,
   Plus,
   Settings,
   Trophy,
   Users,
   WalletCards,
+  X,
 } from 'lucide-react'
+
 import Button from '../components/Button'
 import Card from '../components/Card'
 import './App.css'
@@ -97,18 +102,58 @@ function getCurrentDate() {
 }
 
 function App() {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
+
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand__mark" aria-hidden="true">
-            M
+      <button
+        aria-label="Fechar menu"
+        className={`drawer-overlay ${
+          menuOpen ? 'drawer-overlay--visible' : ''
+        }`}
+        onClick={() => setMenuOpen(false)}
+        tabIndex={menuOpen ? 0 : -1}
+        type="button"
+      />
+
+      <aside
+        className={`sidebar ${menuOpen ? 'sidebar--open' : ''}`}
+        id="main-navigation"
+      >
+        <div className="sidebar__header">
+          <div className="brand">
+            <div className="brand__mark" aria-hidden="true">
+              M
+            </div>
+
+            <div className="brand__text">
+              <strong>Mensalize</strong>
+              <span>Gestão simples</span>
+            </div>
           </div>
 
-          <div className="brand__text">
-            <strong>Mensalize</strong>
-            <span>Gestão simples</span>
-          </div>
+          <button
+            aria-label="Fechar menu"
+            className="sidebar__close"
+            onClick={() => setMenuOpen(false)}
+            type="button"
+          >
+            <X aria-hidden="true" size={19} />
+          </button>
         </div>
 
         <div className="sidebar__content">
@@ -126,9 +171,11 @@ function App() {
                         item.active ? 'sidebar__item--active' : ''
                       }`}
                       key={item.label}
+                      onClick={() => setMenuOpen(false)}
                       type="button"
                     >
-                      <Icon aria-hidden="true" size={18} strokeWidth={1.9} />
+                      <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+
                       <span>{item.label}</span>
                     </button>
                   )
@@ -151,16 +198,33 @@ function App() {
       </aside>
 
       <main className="main-content">
-        <div className="mobile-header">
-          <div className="mobile-brand">
-            <div className="mobile-brand__mark">M</div>
-            <strong>Mensalize</strong>
+        <header className="app-header">
+          <div className="app-header__left">
+            <button
+              aria-controls="main-navigation"
+              aria-expanded={menuOpen}
+              aria-label="Abrir menu"
+              className="menu-button"
+              onClick={() => setMenuOpen(true)}
+              type="button"
+            >
+              <Menu aria-hidden="true" size={20} />
+            </button>
+
+            <div className="app-wordmark">
+              <div className="app-wordmark__mark" aria-hidden="true">
+                M
+              </div>
+
+              <strong>Mensalize</strong>
+            </div>
           </div>
 
-          <button aria-label="Mais opções" type="button">
-            <MoreHorizontal size={22} />
-          </button>
-        </div>
+          <Button className="app-header__new-student">
+            <Plus aria-hidden="true" size={18} />
+            Novo aluno
+          </Button>
+        </header>
 
         <header className="topbar">
           <div>
@@ -168,11 +232,6 @@ function App() {
             <h1>{getGreeting()}, Brayan</h1>
             <p className="current-date">{getCurrentDate()}</p>
           </div>
-
-          <Button>
-            <Plus aria-hidden="true" size={18} />
-            Novo aluno
-          </Button>
         </header>
 
         <section className="hero-grid">
@@ -391,7 +450,11 @@ function App() {
           <span>Financeiro</span>
         </button>
 
-        <button className="mobile-nav__item" type="button">
+        <button
+          className="mobile-nav__item"
+          onClick={() => setMenuOpen(true)}
+          type="button"
+        >
           <MoreHorizontal aria-hidden="true" size={20} />
           <span>Mais</span>
         </button>
