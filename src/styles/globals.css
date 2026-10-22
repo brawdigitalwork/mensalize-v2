@@ -7,20 +7,20 @@
     'Segoe UI',
     sans-serif;
 
-  color: #241d2c;
-  background: #f7f6fa;
+  color: #0d0d0d;
+  background: #f8fafc;
 
-  --color-primary: #6d3cc8;
-  --color-primary-hover: #5e31b1;
-  --color-primary-soft: #f0e9fc;
+  --color-primary: #e10606;
+  --color-primary-hover: #bd1524;
+  --color-primary-soft: #fce8ea;
 
-  --color-background: #f7f6fa;
+  --color-background: #f8fafc;
   --color-surface: #ffffff;
-  --color-surface-secondary: #f2f0f5;
+  --color-surface-secondary: #f3f4f6;
 
-  --color-text: #241d2c;
-  --color-text-secondary: #746d7c;
-  --color-border: #e6e2e9;
+  --color-text: #0d0d0d;
+  --color-text-secondary: #555b63;
+  --color-border: #e8eaed;
 
   --color-success: #16815b;
   --color-success-soft: #e8f6f0;
@@ -44,8 +44,8 @@
   --radius-md: 12px;
   --radius-lg: 18px;
 
-  --shadow-sm: 0 4px 18px rgb(43 32 55 / 6%);
-  --shadow-md: 0 16px 40px rgb(43 32 55 / 10%);
+  --shadow-sm: 0 4px 18px rgb(13 13 13 / 6%);
+  --shadow-md: 0 16px 40px rgb(13 13 13 / 10%);
 }
 
 * {

@@ -22,6 +22,7 @@ import {
 
 import Button from '../components/Button'
 import Card from '../components/Card'
+import { BRAND } from '../config/brand'
 import './App.css'
 
 const menuGroups = [
@@ -137,12 +138,12 @@ function App() {
         <div className="sidebar__header">
           <div className="brand">
             <div className="brand__mark" aria-hidden="true">
-              M
+              {BRAND.mark}
             </div>
 
             <div className="brand__text">
-              <strong>Mensalize</strong>
-              <span>Gestão simples</span>
+              <strong>{BRAND.name}</strong>
+              <span>{BRAND.tagline}</span>
             </div>
           </div>
 
@@ -213,10 +214,10 @@ function App() {
 
             <div className="app-wordmark">
               <div className="app-wordmark__mark" aria-hidden="true">
-                M
+                {BRAND.mark}
               </div>
 
-              <strong>Mensalize</strong>
+              <strong>{BRAND.name}</strong>
             </div>
           </div>
 
