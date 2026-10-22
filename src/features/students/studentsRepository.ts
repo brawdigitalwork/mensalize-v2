@@ -32,6 +32,7 @@ type GraduationRow = {
   modalidade_id: string
   ordem: number
   categoria: 'geral' | 'infantil' | 'adulto_juvenil'
+  max_grau: number
   ativo: boolean
 }
 
@@ -124,7 +125,7 @@ export async function loadAcademyCatalogs(
         .order('nome'),
       supabase
         .from('graduacoes')
-        .select('id,nome,modalidade_id,ordem,categoria,ativo')
+        .select('id,nome,modalidade_id,ordem,categoria,max_grau,ativo')
         .eq('academia_id', academyId)
         .eq('ativo', true)
         .order('ordem'),
@@ -155,6 +156,7 @@ export async function loadAcademyCatalogs(
         modalityId: item.modalidade_id,
         order: item.ordem,
         category: item.categoria,
+        maxGrade: Number(item.max_grau ?? 4),
         active: item.ativo,
       }),
     ),

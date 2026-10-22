@@ -28,9 +28,13 @@ import {
   getClassName,
   getGraduationName,
   getModalityName,
-  getNextGraduationName,
   type AcademyCatalogs,
 } from './academyCatalogs'
+import {
+  getGradeLabel,
+  getGraduationProgressLabel,
+  type GraduationHistoryEntry,
+} from '../graduation/graduationData'
 import type { Student } from './studentsData'
 import './StudentDetailPage.css'
 
@@ -44,13 +48,14 @@ type StudentDetailPageProps = {
   onUpdateStudent: (student: Student) => Promise<Student>
   financeData?: StudentFinanceData
   financeLoading?: boolean
+  graduationHistory?: GraduationHistoryEntry[]
+  onOpenGraduation?: (studentId: string) => void
 }
 
 type StudentEditDraft = {
   name: string
   phone: string
   classId: string
-  graduationId: string
   status: Student['status']
 }
 
@@ -73,20 +78,11 @@ function getFinanceClass(finance: Student['finance']) {
 
 const statusOptions: Student['status'][] = ['Ativo', 'Inativo']
 
-function getGraduationOptions(catalogs: AcademyCatalogs, modalityId: string) {
-  return catalogs.graduations
-    .filter(
-      (graduation) => graduation.active && graduation.modalityId === modalityId,
-    )
-    .sort((a, b) => a.order - b.order)
-}
-
 function createEditDraft(student: Student): StudentEditDraft {
   return {
     name: student.name,
     phone: student.phone,
     classId: student.classId ?? '',
-    graduationId: student.graduationId ?? '',
     status: student.status,
   }
 }
@@ -135,10 +131,6 @@ function validateEditDraft(draft: StudentEditDraft): StudentEditErrors {
     errors.phone = 'Informe um WhatsApp com DDD e 10 ou 11 dígitos.'
   }
 
-  if (!draft.graduationId.trim()) {
-    errors.graduationId = 'Selecione uma graduação.'
-  }
-
   return errors
 }
 
@@ -149,6 +141,8 @@ function StudentDetailPage({
   onUpdateStudent,
   financeData,
   financeLoading = false,
+  graduationHistory = [],
+  onOpenGraduation,
 }: StudentDetailPageProps) {
   const [activeTab, setActiveTab] = useState<StudentDetailTab>('Visão geral')
   const [isEditing, setIsEditing] = useState(false)
@@ -164,16 +158,11 @@ function StudentDetailPage({
   const className = getClassName(catalogs, student.classId)
   const graduationName = getGraduationName(catalogs, student.graduationId)
   const modalityName = getModalityName(catalogs, student.modalityId)
-  const nextBelt = getNextGraduationName(
-    catalogs,
-    student.modalityId,
-    student.graduationId,
-  )
+  const graduationProgress = getGraduationProgressLabel(student, catalogs)
   const classOptions = catalogs.classes.filter(
     (academyClass) =>
       academyClass.active && academyClass.modalityId === student.modalityId,
   )
-  const graduationOptions = getGraduationOptions(catalogs, student.modalityId)
   const latestFinancePayment = financeData?.payments[0] ?? null
 
   const hasRecentActivity = Boolean(
@@ -231,7 +220,6 @@ function StudentDetailPage({
       initials: getInitials(editDraft.name),
       phone: formatPhone(editDraft.phone),
       classId: editDraft.classId || null,
-      graduationId: editDraft.graduationId,
       status: editDraft.status,
     }
 
@@ -513,9 +501,14 @@ function StudentDetailPage({
             <section className="student-detail-card student-next-step">
               <span className="student-next-step__label">Próximo objetivo</span>
               <GraduationCap aria-hidden="true" size={23} />
-              <strong>{nextBelt}</strong>
-              <p>Objetivo de graduação exibido de forma resumida.</p>
-              <button type="button">Ver graduação</button>
+              <strong>{graduationProgress}</strong>
+              <p>Faixa e grau evoluem pelo histórico, não por edição solta.</p>
+              <button
+                onClick={() => onOpenGraduation?.(student.id)}
+                type="button"
+              >
+                Ver graduação
+              </button>
             </section>
           </aside>
         </div>
@@ -662,10 +655,19 @@ function StudentDetailPage({
 
       {activeTab === 'Graduação' && (
         <section className="student-tab-panel">
-          <header>
-            <span>Graduação</span>
-            <h2>Evolução na modalidade</h2>
-            <p>Visão resumida da graduação atual e próximo objetivo.</p>
+          <header className="student-graduation-header">
+            <div>
+              <span>Graduação</span>
+              <h2>Evolução na modalidade</h2>
+              <p>Faixa, grau e histórico registrados no Tring.</p>
+            </div>
+
+            {onOpenGraduation && (
+              <Button onClick={() => onOpenGraduation(student.id)}>
+                <GraduationCap aria-hidden="true" size={16} />
+                Registrar evolução
+              </Button>
+            )}
           </header>
 
           <div className="student-tab-cards student-tab-cards--two">
@@ -673,14 +675,54 @@ function StudentDetailPage({
               <GraduationCap aria-hidden="true" size={20} />
               <span>Graduação atual</span>
               <strong>{graduationName}</strong>
-              <small>{modalityName}</small>
+              <small>
+                {getGradeLabel(student.grade)} • {modalityName}
+              </small>
             </article>
             <article>
               <CalendarDays aria-hidden="true" size={20} />
-              <span>Próximo objetivo</span>
-              <strong>{nextBelt}</strong>
-              <small>Acompanhar evolução técnica</small>
+              <span>Próximo passo</span>
+              <strong>{graduationProgress}</strong>
+              <small>A decisão de promover continua sendo do professor.</small>
             </article>
+          </div>
+
+          <div className="student-graduation-history">
+            <div className="student-graduation-history__header">
+              <div>
+                <span>Histórico</span>
+                <h3>Evoluções registradas</h3>
+              </div>
+            </div>
+
+            {graduationHistory.length > 0 ? (
+              graduationHistory.map((entry) => (
+                <article key={entry.id}>
+                  <div className="student-graduation-history__dot" />
+                  <div>
+                    <strong>
+                      {getGraduationName(catalogs, entry.graduationId)} •{' '}
+                      {getGradeLabel(entry.grade)}
+                    </strong>
+                    <span>
+                      {entry.note || 'Evolução registrada sem observação.'}
+                    </span>
+                  </div>
+                  <time>
+                    {new Intl.DateTimeFormat('pt-BR', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      timeZone: 'UTC',
+                    }).format(new Date(`${entry.eventDate}T12:00:00Z`))}
+                  </time>
+                </article>
+              ))
+            ) : (
+              <div className="student-graduation-history__empty">
+                Nenhuma evolução foi registrada no histórico ainda.
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -804,30 +846,15 @@ function StudentDetailPage({
                       ))}
                     </select>
                   </label>
-
-                  <label
-                    className={`student-edit-field ${
-                      editErrors.graduationId ? 'student-edit-field--error' : ''
-                    }`}
-                  >
+                  <div className="student-edit-field student-edit-field--readonly">
                     <span>Graduação</span>
-                    <select
-                      aria-invalid={Boolean(editErrors.graduationId)}
-                      onChange={(event) =>
-                        updateEditDraft('graduationId', event.target.value)
-                      }
-                      value={editDraft.graduationId}
-                    >
-                      {graduationOptions.map((graduation) => (
-                        <option key={graduation.id} value={graduation.id}>
-                          {graduation.name}
-                        </option>
-                      ))}
-                    </select>
-                    {editErrors.graduationId && (
-                      <small>{editErrors.graduationId}</small>
-                    )}
-                  </label>
+                    <strong>
+                      {graduationName} • {getGradeLabel(student.grade)}
+                    </strong>
+                    <small>
+                      Altere faixa e grau somente pelo módulo Graduação.
+                    </small>
+                  </div>
 
                   <label className="student-edit-field">
                     <span>Situação</span>
@@ -856,8 +883,8 @@ function StudentDetailPage({
                 </div>
 
                 <p className="student-edit-note">
-                  Financeiro, mensalidade e frequência continuam sendo tratados
-                  nos módulos próprios.
+                  Financeiro, graduação, mensalidade e frequência continuam
+                  sendo tratados nos módulos próprios.
                 </p>
               </>
             ) : (

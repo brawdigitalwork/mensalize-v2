@@ -1004,3 +1004,98 @@
     display: none;
   }
 }
+
+.student-graduation-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.student-graduation-history {
+  margin-top: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.student-graduation-history__header {
+  padding: 16px 18px 10px;
+}
+
+.student-graduation-history__header span {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.student-graduation-history__header h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.student-graduation-history article {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+.student-graduation-history__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+.student-graduation-history article strong,
+.student-graduation-history article span {
+  display: block;
+}
+
+.student-graduation-history article strong {
+  font-size: 12px;
+}
+
+.student-graduation-history article span {
+  margin-top: 3px;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+}
+
+.student-graduation-history article time {
+  color: #969ba2;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.student-graduation-history__empty {
+  padding: 18px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .student-graduation-header {
+    display: grid;
+  }
+
+  .student-graduation-header > button {
+    width: 100%;
+  }
+
+  .student-graduation-history article {
+    grid-template-columns: 10px minmax(0, 1fr);
+  }
+
+  .student-graduation-history article time {
+    grid-column: 2;
+  }
+}

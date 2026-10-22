@@ -45,6 +45,16 @@ import {
   startOrResumeAttendanceCall,
 } from '../features/attendance/attendanceRepository'
 import LoginPage from '../features/auth/LoginPage'
+import GraduationPage from '../features/graduation/GraduationPage'
+import {
+  applyGraduationToStudents,
+  type GraduationHistoryEntry,
+  type GraduationUpdateInput,
+} from '../features/graduation/graduationData'
+import {
+  loadGraduationHistory,
+  registerGraduationEvolution,
+} from '../features/graduation/graduationRepository'
 import FinancePage from '../features/finance/FinancePage'
 import {
   applyFinanceToStudents,
@@ -87,6 +97,7 @@ type AppSection =
   | 'finance'
   | 'classes'
   | 'attendance'
+  | 'graduation'
 
 const menuGroups = [
   {
@@ -110,7 +121,11 @@ const menuGroups = [
   {
     label: 'Academia',
     items: [
-      { label: 'Graduação', icon: GraduationCap, section: undefined },
+      {
+        label: 'Graduação',
+        icon: GraduationCap,
+        section: 'graduation' as const,
+      },
       { label: 'Ranking', icon: Trophy, section: undefined },
       { label: 'Comunicados', icon: Megaphone, section: undefined },
     ],
@@ -187,6 +202,13 @@ function App() {
   const [attendanceError, setAttendanceError] = useState('')
   const [attendanceLoading, setAttendanceLoading] = useState(false)
   const [activeCall, setActiveCall] = useState<AttendanceCallData | null>(null)
+  const [graduationHistory, setGraduationHistory] = useState<
+    GraduationHistoryEntry[]
+  >([])
+  const [graduationError, setGraduationError] = useState('')
+  const [graduationFocusStudentId, setGraduationFocusStudentId] = useState<
+    string | null
+  >(null)
 
   const selectedStudent =
     selectedStudentId === null
@@ -242,6 +264,9 @@ function App() {
           setAttendanceHub(emptyAttendanceHub)
           setAttendanceError('')
           setActiveCall(null)
+          setGraduationHistory([])
+          setGraduationError('')
+          setGraduationFocusStudentId(null)
         }
       },
     )
@@ -274,6 +299,8 @@ function App() {
         let nextAttendance = emptyAttendanceHub
         let nextAttendanceError = ''
         let attendanceSummaries: StudentAttendanceSummary[] = []
+        let nextGraduationHistory: GraduationHistoryEntry[] = []
+        let nextGraduationError = ''
 
         await Promise.all([
           loadFinanceDashboard(session.academyId)
@@ -303,6 +330,16 @@ function App() {
             .catch(() => {
               attendanceSummaries = []
             }),
+          loadGraduationHistory(session.academyId)
+            .then((data) => {
+              nextGraduationHistory = data
+            })
+            .catch((graduationLoadError: unknown) => {
+              nextGraduationError =
+                graduationLoadError instanceof Error
+                  ? graduationLoadError.message
+                  : 'Não foi possível carregar o histórico de graduação.'
+            }),
         ])
 
         if (cancelled) return
@@ -313,10 +350,15 @@ function App() {
         setFinanceError(nextFinanceError)
         setAttendanceHub(nextAttendance)
         setAttendanceError(nextAttendanceError)
+        setGraduationHistory(nextGraduationHistory)
+        setGraduationError(nextGraduationError)
         setStudents(
-          applyAttendanceToStudents(
-            applyFinanceToStudents(rawStudents, nextFinance),
-            attendanceSummaries,
+          applyGraduationToStudents(
+            applyAttendanceToStudents(
+              applyFinanceToStudents(rawStudents, nextFinance),
+              attendanceSummaries,
+            ),
+            nextGraduationHistory,
           ),
         )
       } catch (error) {
@@ -392,6 +434,7 @@ function App() {
     setActiveSection('dashboard')
     setSelectedStudentId(null)
     setStudentsNotice('')
+    setGraduationFocusStudentId(null)
   }
 
   async function refreshFinance(academyId: string) {
@@ -528,6 +571,48 @@ function App() {
     setActiveCall(null)
   }
 
+  async function handleRegisterGraduationEvolution(
+    input: GraduationUpdateInput,
+  ) {
+    if (!academySession) throw new Error('Academia não carregada.')
+
+    setGraduationError('')
+
+    try {
+      const result = await registerGraduationEvolution(input)
+      const nextHistory = await loadGraduationHistory(academySession.academyId)
+
+      setGraduationHistory(nextHistory)
+      setStudents((currentStudents) =>
+        applyGraduationToStudents(
+          currentStudents.map((student) =>
+            student.id === result.studentId
+              ? {
+                  ...student,
+                  graduationId: result.graduationId,
+                  grade: result.grade,
+                }
+              : student,
+          ),
+          nextHistory,
+        ),
+      )
+      setGraduationFocusStudentId(null)
+    } catch (error) {
+      setGraduationError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível registrar a evolução.',
+      )
+      throw error
+    }
+  }
+
+  function handleOpenGraduation(studentId?: string) {
+    setGraduationFocusStudentId(studentId ?? null)
+    setActiveSection('graduation')
+  }
+
   async function handleRegisterPayment(
     charge: FinanceCharge,
     amount: number,
@@ -546,6 +631,7 @@ function App() {
   }
 
   function handleOpenStudent(student: Student) {
+    setGraduationFocusStudentId(null)
     setStudentsNotice('')
     setStudentFinance(null)
     setStudentFinanceLoading(true)
@@ -554,6 +640,7 @@ function App() {
   }
 
   function handleOpenCreateStudent() {
+    setGraduationFocusStudentId(null)
     setStudentsNotice('')
     setActiveSection('student-create')
   }
@@ -612,6 +699,7 @@ function App() {
   }
 
   function handleBackToStudents() {
+    setGraduationFocusStudentId(null)
     setStudentFinance(null)
     setStudentFinanceLoading(false)
     setActiveSection('students')
@@ -711,6 +799,9 @@ function App() {
                       key={item.label}
                       onClick={() => {
                         if (item.section) {
+                          if (item.section !== 'graduation') {
+                            setGraduationFocusStudentId(null)
+                          }
                           setActiveSection(item.section)
                         }
                         setMenuOpen(false)
@@ -772,18 +863,37 @@ function App() {
             </div>
           </div>
 
-          {activeSection !== 'student-create' && (
-            <Button
-              className="app-header__new-student"
-              onClick={handleOpenCreateStudent}
-            >
-              <Plus aria-hidden="true" size={18} />
-              Novo aluno
-            </Button>
-          )}
+          {(activeSection === 'dashboard' || activeSection === 'students') &&
+            (academySession.role === 'proprietario' ||
+              academySession.role === 'administrador') && (
+              <Button
+                className="app-header__new-student"
+                onClick={handleOpenCreateStudent}
+              >
+                <Plus aria-hidden="true" size={18} />
+                Novo aluno
+              </Button>
+            )}
         </header>
 
-        {activeSection === 'finance' ? (
+        {activeSection === 'graduation' ? (
+          <GraduationPage
+            catalogs={catalogs}
+            error={graduationError}
+            history={graduationHistory}
+            initialStudentId={graduationFocusStudentId}
+            onRegisterEvolution={handleRegisterGraduationEvolution}
+            students={
+              academySession.role === 'professor'
+                ? students.filter((student) =>
+                    attendanceHub.classes.some(
+                      (academyClass) => academyClass.id === student.classId,
+                    ),
+                  )
+                : students
+            }
+          />
+        ) : activeSection === 'finance' ? (
           <FinancePage
             data={financeDashboard}
             error={financeError}
@@ -824,7 +934,11 @@ function App() {
             catalogs={catalogs}
             financeData={studentFinance ?? undefined}
             financeLoading={studentFinanceLoading}
+            graduationHistory={graduationHistory.filter(
+              (entry) => entry.studentId === selectedStudent.id,
+            )}
             onBack={handleBackToStudents}
+            onOpenGraduation={handleOpenGraduation}
             onUpdateStudent={handleUpdateStudent}
             student={selectedStudent}
           />

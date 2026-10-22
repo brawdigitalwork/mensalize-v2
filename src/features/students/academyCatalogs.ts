@@ -17,6 +17,7 @@ export type AcademyGraduation = {
   modalityId: string
   order: number
   category: 'geral' | 'infantil' | 'adulto_juvenil'
+  maxGrade: number
   active: boolean
 }
 
