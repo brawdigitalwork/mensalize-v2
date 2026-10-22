@@ -26,6 +26,24 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import { BRAND } from '../config/brand'
 import LoginPage from '../features/auth/LoginPage'
+import FinancePage from '../features/finance/FinancePage'
+import {
+  applyFinanceToStudents,
+  emptyFinanceDashboard,
+  formatCurrency,
+  formatPaymentDateTime,
+  getFinanceSummary,
+  getPaymentMethodLabel,
+  type FinanceCharge,
+  type FinanceDashboardData,
+  type PaymentMethod,
+  type StudentFinanceData,
+} from '../features/finance/financeData'
+import {
+  loadFinanceDashboard,
+  loadStudentFinance,
+  registerPayment,
+} from '../features/finance/financeRepository'
 import StudentCreatePage from '../features/students/StudentCreatePage'
 import StudentDetailPage from '../features/students/StudentDetailPage'
 import StudentsPage from '../features/students/StudentsPage'
@@ -42,7 +60,8 @@ import {
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import './App.css'
 
-type AppSection = 'dashboard' | 'students' | 'student-detail' | 'student-create'
+type AppSection =
+  'dashboard' | 'students' | 'student-detail' | 'student-create' | 'finance'
 
 const menuGroups = [
   {
@@ -54,7 +73,7 @@ const menuGroups = [
         section: 'dashboard' as const,
       },
       { label: 'Alunos', icon: Users, section: 'students' as const },
-      { label: 'Financeiro', icon: WalletCards },
+      { label: 'Financeiro', icon: WalletCards, section: 'finance' as const },
       { label: 'Turmas', icon: CalendarDays },
       { label: 'Chamada', icon: ClipboardCheck },
     ],
@@ -66,45 +85,6 @@ const menuGroups = [
       { label: 'Ranking', icon: Trophy },
       { label: 'Comunicados', icon: Megaphone },
     ],
-  },
-]
-
-const attentionItems = [
-  {
-    title: '8 alunos estão em atraso',
-    description: 'R$ 780 em mensalidades pendentes',
-    action: 'Ver alunos',
-    type: 'danger',
-  },
-  {
-    title: '3 mensalidades vencem hoje',
-    description: 'Vale conferir antes do fim do dia',
-    action: 'Ver cobranças',
-    type: 'warning',
-  },
-  {
-    title: '2 pagamentos precisam de revisão',
-    description: 'Aguardando confirmação manual',
-    action: 'Revisar',
-    type: 'neutral',
-  },
-]
-
-const recentPayments = [
-  {
-    name: 'João Silva',
-    description: 'Pix • hoje, 08:42',
-    value: 'R$ 90',
-  },
-  {
-    name: 'Mariana Costa',
-    description: 'Dinheiro • ontem, 19:18',
-    value: 'R$ 90',
-  },
-  {
-    name: 'Pedro Henrique',
-    description: 'Pix • ontem, 17:05',
-    value: 'R$ 90',
   },
 ]
 
@@ -167,6 +147,12 @@ function App() {
     null,
   )
   const [studentsNotice, setStudentsNotice] = useState('')
+  const [financeDashboard, setFinanceDashboard] =
+    useState<FinanceDashboardData>(emptyFinanceDashboard)
+  const [financeError, setFinanceError] = useState('')
+  const [studentFinance, setStudentFinance] =
+    useState<StudentFinanceData | null>(null)
+  const [studentFinanceLoading, setStudentFinanceLoading] = useState(false)
 
   const selectedStudent =
     selectedStudentId === null
@@ -177,6 +163,7 @@ function App() {
   const activeStudentsCount = students.filter(
     (student) => student.status === 'Ativo',
   ).length
+  const financeSummary = getFinanceSummary(financeDashboard)
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -215,6 +202,9 @@ function App() {
           setAcademySession(null)
           setCatalogs(emptyAcademyCatalogs)
           setStudents([])
+          setFinanceDashboard(emptyFinanceDashboard)
+          setFinanceError('')
+          setStudentFinance(null)
         }
       },
     )
@@ -237,16 +227,30 @@ function App() {
 
       try {
         const session = await loadAcademySession(currentUser.id)
-        const [nextCatalogs, nextStudents] = await Promise.all([
+        const [nextCatalogs, rawStudents] = await Promise.all([
           loadAcademyCatalogs(session.academyId),
           loadStudents(session.academyId),
         ])
+
+        let nextFinance = emptyFinanceDashboard
+        let nextFinanceError = ''
+
+        try {
+          nextFinance = await loadFinanceDashboard(session.academyId)
+        } catch (financeLoadError) {
+          nextFinanceError =
+            financeLoadError instanceof Error
+              ? financeLoadError.message
+              : 'Não foi possível carregar o financeiro.'
+        }
 
         if (cancelled) return
 
         setAcademySession(session)
         setCatalogs(nextCatalogs)
-        setStudents(nextStudents)
+        setFinanceDashboard(nextFinance)
+        setFinanceError(nextFinanceError)
+        setStudents(applyFinanceToStudents(rawStudents, nextFinance))
       } catch (error) {
         if (cancelled) return
         setDataError(
@@ -265,6 +269,27 @@ function App() {
       cancelled = true
     }
   }, [authReady, user])
+
+  useEffect(() => {
+    if (!academySession || !selectedStudentId) return
+
+    let cancelled = false
+
+    void loadStudentFinance(academySession.academyId, selectedStudentId)
+      .then((data) => {
+        if (!cancelled) setStudentFinance(data)
+      })
+      .catch(() => {
+        if (!cancelled) setStudentFinance(null)
+      })
+      .finally(() => {
+        if (!cancelled) setStudentFinanceLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [academySession, selectedStudentId])
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
@@ -301,8 +326,46 @@ function App() {
     setStudentsNotice('')
   }
 
+  async function refreshFinance(academyId: string) {
+    try {
+      const nextFinance = await loadFinanceDashboard(academyId)
+      setFinanceDashboard(nextFinance)
+      setFinanceError('')
+      setStudents((currentStudents) =>
+        applyFinanceToStudents(currentStudents, nextFinance),
+      )
+      return nextFinance
+    } catch (error) {
+      setFinanceError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível atualizar o financeiro.',
+      )
+      throw error
+    }
+  }
+
+  async function handleRegisterPayment(
+    charge: FinanceCharge,
+    amount: number,
+    method: PaymentMethod,
+  ) {
+    if (!academySession) throw new Error('Academia não carregada.')
+
+    await registerPayment(academySession.academyId, charge.id, amount, method)
+    await refreshFinance(academySession.academyId)
+
+    if (selectedStudentId === charge.studentId) {
+      setStudentFinance(
+        await loadStudentFinance(academySession.academyId, charge.studentId),
+      )
+    }
+  }
+
   function handleOpenStudent(student: Student) {
     setStudentsNotice('')
+    setStudentFinance(null)
+    setStudentFinanceLoading(true)
     setSelectedStudentId(student.id)
     setActiveSection('student-detail')
   }
@@ -344,12 +407,15 @@ function App() {
     )
 
     setStudents((currentStudents) => [newStudent, ...currentStudents])
-    setSelectedStudentId(newStudent.id)
+    await refreshFinance(academySession.academyId)
+    setSelectedStudentId(null)
     setStudentsNotice(`${newStudent.name} foi cadastrado no Tring.`)
     setActiveSection('students')
   }
 
   function handleBackToStudents() {
+    setStudentFinance(null)
+    setStudentFinanceLoading(false)
     setActiveSection('students')
   }
 
@@ -519,7 +585,14 @@ function App() {
           )}
         </header>
 
-        {activeSection === 'students' ? (
+        {activeSection === 'finance' ? (
+          <FinancePage
+            data={financeDashboard}
+            error={financeError}
+            onRegisterPayment={handleRegisterPayment}
+            students={students}
+          />
+        ) : activeSection === 'students' ? (
           <StudentsPage
             catalogs={catalogs}
             notice={studentsNotice}
@@ -536,6 +609,8 @@ function App() {
         ) : activeSection === 'student-detail' && selectedStudent ? (
           <StudentDetailPage
             catalogs={catalogs}
+            financeData={studentFinance ?? undefined}
+            financeLoading={studentFinanceLoading}
             onBack={handleBackToStudents}
             onUpdateStudent={handleUpdateStudent}
             student={selectedStudent}
@@ -555,7 +630,9 @@ function App() {
             <section className="hero-grid">
               <Card className="receivable-card">
                 <div className="receivable-card__top">
-                  <span>A receber em outubro</span>
+                  <span>
+                    A receber em {financeDashboard.monthLabel || 'este mês'}
+                  </span>
 
                   <CircleDollarSign
                     aria-hidden="true"
@@ -564,12 +641,19 @@ function App() {
                   />
                 </div>
 
-                <strong className="receivable-card__value">R$ 2.148</strong>
+                <strong className="receivable-card__value">
+                  {formatCurrency(financeSummary.open)}
+                </strong>
 
                 <div className="receivable-card__bottom">
-                  <span>22 mensalidades pendentes</span>
+                  <span>
+                    {financeSummary.pendingCount} mensalidades pendentes
+                  </span>
 
-                  <button type="button">
+                  <button
+                    onClick={() => setActiveSection('finance')}
+                    type="button"
+                  >
                     Ver financeiro
                     <ArrowRight aria-hidden="true" size={16} />
                   </button>
@@ -583,13 +667,15 @@ function App() {
 
                 <div>
                   <span className="overdue-card__label">Em atraso</span>
-                  <strong>8 alunos</strong>
-                  <p>R$ 780 pendentes</p>
+                  <strong>{financeSummary.overdueStudents} alunos</strong>
+                  <p>
+                    {formatCurrency(financeSummary.overdueAmount)} pendentes
+                  </p>
                 </div>
 
                 <button
                   aria-label="Ver alunos em atraso"
-                  onClick={() => setActiveSection('students')}
+                  onClick={() => setActiveSection('finance')}
                   type="button"
                 >
                   <ArrowRight size={18} />
@@ -600,7 +686,7 @@ function App() {
             <section className="month-summary">
               <div>
                 <span>Recebido no mês</span>
-                <strong>R$ 5.720</strong>
+                <strong>{formatCurrency(financeSummary.received)}</strong>
               </div>
 
               <div>
@@ -609,18 +695,23 @@ function App() {
               </div>
 
               <div>
-                <span>recebido</span>
-                <strong>73%</strong>
+                <span>Recebido</span>
+                <strong>{financeSummary.receivedPercent}%</strong>
               </div>
 
               <div className="month-summary__progress">
                 <div>
-                  <span>previsto em outubro</span>
-                  <strong>R$ 7.868</strong>
+                  <span>
+                    Previsto em {financeDashboard.monthLabel || 'este mês'}
+                  </span>
+                  <strong>{formatCurrency(financeSummary.expected)}</strong>
                 </div>
 
                 <div className="progress">
-                  <div className="progress__bar" />
+                  <div
+                    className="progress__bar"
+                    style={{ width: `${financeSummary.receivedPercent}%` }}
+                  />
                 </div>
               </div>
             </section>
@@ -638,30 +729,59 @@ function App() {
                   </div>
 
                   <div className="attention-list">
-                    {attentionItems.map((item) => (
-                      <div className="attention-item" key={item.title}>
-                        <div
-                          className={`attention-item__indicator attention-item__indicator--${item.type}`}
-                        />
-
-                        <div className="attention-item__content">
-                          <strong>{item.title}</strong>
-                          <span>{item.description}</span>
-                        </div>
-
-                        <button
-                          onClick={() => {
-                            if (item.action === 'Ver alunos') {
-                              setActiveSection('students')
-                            }
-                          }}
-                          type="button"
-                        >
-                          {item.action}
-                          <ArrowRight aria-hidden="true" size={15} />
-                        </button>
+                    <div className="attention-item">
+                      <div className="attention-item__indicator attention-item__indicator--danger" />
+                      <div className="attention-item__content">
+                        <strong>
+                          {financeSummary.overdueStudents} alunos estão em
+                          atraso
+                        </strong>
+                        <span>
+                          {formatCurrency(financeSummary.overdueAmount)} em
+                          saldo vencido
+                        </span>
                       </div>
-                    ))}
+                      <button
+                        onClick={() => setActiveSection('finance')}
+                        type="button"
+                      >
+                        Ver financeiro
+                        <ArrowRight aria-hidden="true" size={14} />
+                      </button>
+                    </div>
+
+                    <div className="attention-item">
+                      <div className="attention-item__indicator attention-item__indicator--warning" />
+                      <div className="attention-item__content">
+                        <strong>
+                          {financeSummary.dueTodayCount} mensalidades vencem
+                          hoje
+                        </strong>
+                        <span>Acompanhe os recebimentos do dia</span>
+                      </div>
+                      <button
+                        onClick={() => setActiveSection('finance')}
+                        type="button"
+                      >
+                        Ver cobranças
+                        <ArrowRight aria-hidden="true" size={14} />
+                      </button>
+                    </div>
+
+                    <div className="attention-item">
+                      <div className="attention-item__indicator attention-item__indicator--neutral" />
+                      <div className="attention-item__content">
+                        <strong>{activeStudentsCount} alunos ativos</strong>
+                        <span>Base atual da academia</span>
+                      </div>
+                      <button
+                        onClick={() => setActiveSection('students')}
+                        type="button"
+                      >
+                        Ver alunos
+                        <ArrowRight aria-hidden="true" size={14} />
+                      </button>
+                    </div>
                   </div>
                 </Card>
 
@@ -672,35 +792,54 @@ function App() {
                       <h2>Recebimentos recentes</h2>
                     </div>
 
-                    <button className="text-action" type="button">
+                    <button
+                      className="text-action"
+                      onClick={() => setActiveSection('finance')}
+                      type="button"
+                    >
                       Ver todos
                       <ArrowRight aria-hidden="true" size={15} />
                     </button>
                   </div>
 
                   <div className="payment-list">
-                    {recentPayments.map((payment) => (
-                      <div className="payment-item" key={payment.name}>
-                        <div className="payment-item__status">
-                          <CheckCircle2
-                            aria-hidden="true"
-                            size={19}
-                            strokeWidth={2}
-                          />
-                        </div>
+                    {financeDashboard.recentPayments.length > 0 ? (
+                      financeDashboard.recentPayments
+                        .slice(0, 3)
+                        .map((payment) => {
+                          const studentName =
+                            students.find(
+                              (student) => student.id === payment.studentId,
+                            )?.name ?? 'Aluno'
 
-                        <div className="payment-item__person">
-                          <strong>{payment.name}</strong>
-                          <span>{payment.description}</span>
-                        </div>
-
-                        <strong className="payment-item__value">
-                          {payment.value}
-                        </strong>
-
-                        <span className="payment-item__badge">Pago</span>
+                          return (
+                            <div className="payment-item" key={payment.id}>
+                              <div className="payment-item__status">
+                                <CheckCircle2
+                                  aria-hidden="true"
+                                  size={19}
+                                  strokeWidth={2}
+                                />
+                              </div>
+                              <div className="payment-item__person">
+                                <strong>{studentName}</strong>
+                                <span>
+                                  {getPaymentMethodLabel(payment.method)} •{' '}
+                                  {formatPaymentDateTime(payment.paidAt)}
+                                </span>
+                              </div>
+                              <strong className="payment-item__value">
+                                {formatCurrency(payment.amount)}
+                              </strong>
+                              <span className="payment-item__badge">Pago</span>
+                            </div>
+                          )
+                        })
+                    ) : (
+                      <div className="dashboard-empty-state">
+                        Nenhum pagamento registrado ainda.
                       </div>
-                    ))}
+                    )}
                   </div>
                 </Card>
               </div>
@@ -722,27 +861,30 @@ function App() {
 
                   <div className="today-list">
                     <div className="today-item">
-                      <span className="today-item__time">19:00</span>
-
+                      <span className="today-item__time">Hoje</span>
                       <div>
-                        <strong>Turma Adulto</strong>
-                        <span>18 alunos matriculados</span>
+                        <strong>
+                          {financeSummary.dueTodayCount} vencimentos
+                        </strong>
+                        <span>Mensalidades com vencimento hoje</span>
                       </div>
                     </div>
-
                     <div className="today-item">
-                      <span className="today-item__time">Hoje</span>
-
+                      <span className="today-item__time">Base</span>
                       <div>
-                        <strong>3 vencimentos</strong>
-                        <span>Mensalidades para acompanhar</span>
+                        <strong>{activeStudentsCount} alunos ativos</strong>
+                        <span>Dados reais da academia</span>
                       </div>
                     </div>
                   </div>
 
-                  <button className="today-card__action" type="button">
-                    <ClipboardCheck aria-hidden="true" size={17} />
-                    Fazer chamada
+                  <button
+                    className="today-card__action"
+                    onClick={() => setActiveSection('finance')}
+                    type="button"
+                  >
+                    <WalletCards aria-hidden="true" size={17} />
+                    Abrir financeiro
                   </button>
                 </Card>
 
@@ -754,7 +896,9 @@ function App() {
                   <strong>Recebeu uma mensalidade?</strong>
                   <span>Registre o pagamento em poucos segundos.</span>
 
-                  <Button>Registrar pagamento</Button>
+                  <Button onClick={() => setActiveSection('finance')}>
+                    Registrar pagamento
+                  </Button>
                 </Card>
               </aside>
             </div>
@@ -789,7 +933,13 @@ function App() {
           <span>Alunos</span>
         </button>
 
-        <button className="mobile-nav__item" type="button">
+        <button
+          className={`mobile-nav__item ${
+            activeSection === 'finance' ? 'mobile-nav__item--active' : ''
+          }`}
+          onClick={() => setActiveSection('finance')}
+          type="button"
+        >
           <WalletCards aria-hidden="true" size={20} />
           <span>Financeiro</span>
         </button>

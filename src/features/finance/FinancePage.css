@@ -1,0 +1,412 @@
+.finance-page {
+  display: grid;
+  gap: 20px;
+}
+.finance-page__heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+.finance-page__eyebrow,
+.finance-workspace__header span,
+.finance-side-card header span {
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.finance-page__heading h1 {
+  margin: 5px 0 6px;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -0.045em;
+}
+.finance-page__heading p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.finance-alert {
+  padding: 12px 14px;
+  border: 1px solid #f3c6c6;
+  border-radius: 12px;
+  background: #fff7f7;
+  color: var(--color-danger);
+  font-size: 12px;
+}
+.finance-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.finance-metrics article {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.finance-metrics span,
+.finance-metrics small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+.finance-metrics strong {
+  display: block;
+  margin: 8px 0 5px;
+  font-size: 24px;
+  letter-spacing: -0.035em;
+}
+.finance-metric--danger {
+  border-color: #f3d5d5 !important;
+  background: #fffafa !important;
+}
+.finance-metric--danger strong {
+  color: var(--color-danger);
+}
+.finance-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 16px;
+  align-items: start;
+}
+.finance-workspace,
+.finance-side-card {
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.finance-workspace {
+  overflow: hidden;
+}
+.finance-workspace__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+.finance-workspace__header h2,
+.finance-side-card h2 {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.finance-search {
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+}
+.finance-search input {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+.finance-charge-list {
+  display: grid;
+}
+.finance-charge {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) 0.7fr 0.7fr auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 20px;
+  border-top: 1px solid var(--color-border);
+}
+.finance-charge:first-child {
+  border-top: 0;
+}
+.finance-charge > div > span,
+.finance-charge__student span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+}
+.finance-charge strong {
+  font-size: 12px;
+}
+.finance-charge__student strong {
+  font-size: 13px;
+}
+.finance-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.finance-status--paga {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.finance-status--pendente {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+}
+.finance-status--vence_hoje {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+.finance-status--em_atraso {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+.finance-status--cancelada {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+}
+.finance-charge__action {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--color-success);
+}
+.finance-charge__action .button {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 10px;
+}
+.finance-side {
+  display: grid;
+  gap: 14px;
+}
+.finance-side-card {
+  padding: 18px;
+}
+.finance-side-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.finance-side-card header > svg {
+  color: var(--color-primary);
+}
+.finance-payment-list {
+  margin-top: 14px;
+}
+.finance-payment {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--color-border);
+}
+.finance-payment:first-child {
+  border-top: 0;
+}
+.finance-payment div strong,
+.finance-payment div span {
+  display: block;
+}
+.finance-payment div strong {
+  font-size: 12px;
+}
+.finance-payment div span {
+  margin-top: 3px;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+}
+.finance-payment > strong {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.finance-side-empty,
+.finance-side-card p {
+  margin: 12px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.finance-side-card--danger {
+  border-color: #f3d5d5;
+  background: #fffafa;
+}
+.finance-side-card--danger > strong {
+  display: block;
+  margin-top: 16px;
+  color: var(--color-danger);
+  font-size: 25px;
+}
+.finance-empty {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 42px 20px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.finance-empty strong {
+  color: var(--color-text);
+}
+.payment-modal-backdrop {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(13 13 13 / 35%);
+}
+.payment-modal {
+  width: min(460px, 100%);
+  padding: 22px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 24px 70px rgb(13 13 13 / 22%);
+}
+.payment-modal header {
+  display: flex;
+  gap: 12px;
+}
+.payment-modal__icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+.payment-modal header span {
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.payment-modal header h2 {
+  margin: 3px 0;
+  font-size: 20px;
+}
+.payment-modal header p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+.payment-modal form {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+.payment-modal label span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.payment-modal input,
+.payment-modal select {
+  width: 100%;
+  min-height: 43px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  outline: none;
+}
+.payment-modal input:focus,
+.payment-modal select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+.payment-modal__error {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: 11px;
+}
+.payment-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+@media (max-width: 1000px) {
+  .finance-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .finance-layout {
+    grid-template-columns: 1fr;
+  }
+  .finance-side {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .finance-page {
+    gap: 14px;
+  }
+  .finance-page__heading h1 {
+    font-size: 26px;
+  }
+  .finance-metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .finance-metrics article {
+    padding: 15px;
+  }
+  .finance-metrics strong {
+    font-size: 19px;
+  }
+  .finance-workspace__header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .finance-search {
+    min-width: 0;
+  }
+  .finance-charge {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 15px;
+  }
+  .finance-charge
+    > div:not(.finance-charge__student):not(.finance-charge__action) {
+    display: none;
+  }
+  .finance-status {
+    grid-column: 1;
+    width: fit-content;
+  }
+  .finance-charge__action {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .finance-charge__action .button {
+    font-size: 0;
+    width: 38px;
+    padding: 0;
+  }
+  .finance-charge__action .button::after {
+    content: 'R$';
+    font-size: 11px;
+  }
+  .finance-side {
+    grid-template-columns: 1fr;
+  }
+  .payment-modal__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .payment-modal__actions .button {
+    width: 100%;
+  }
+}

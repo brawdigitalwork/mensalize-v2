@@ -1059,3 +1059,10 @@
 .app-state-screen .button {
   margin-top: 8px;
 }
+
+.dashboard-empty-state {
+  padding: 20px 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  text-align: center;
+}

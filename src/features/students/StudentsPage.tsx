@@ -136,7 +136,7 @@ function StudentsPage({
             <strong>{metrics.overdue}</strong>
             <span>Em atraso</span>
           </div>
-          <small>Financeiro será conectado na próxima etapa</small>
+          <small>Situação financeira real</small>
         </article>
 
         <article className="student-metric">

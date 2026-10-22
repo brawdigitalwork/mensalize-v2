@@ -905,3 +905,102 @@
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
+
+.student-finance-loading,
+.student-finance-empty {
+  padding: 22px;
+  border: 1px dashed var(--color-border);
+  border-radius: 14px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
+.student-finance-history {
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.student-finance-history__header {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.student-finance-history__header span {
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.student-finance-history__header h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+
+.student-finance-history__row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 0.6fr 0.6fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+.student-finance-history__row:first-of-type {
+  border-top: 0;
+}
+
+.student-finance-history__row div span,
+.student-finance-history__row div strong {
+  display: block;
+}
+
+.student-finance-history__row div span {
+  margin-top: 3px;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+}
+
+.student-finance-history__row div strong {
+  font-size: 12px;
+}
+
+.student-finance-history__status {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.student-finance-history__status--paga {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.student-finance-history__status--em_atraso {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.student-finance-history__status--vence_hoje {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+@media (max-width: 720px) {
+  .student-finance-history__row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .student-finance-history__row > div:nth-child(2),
+  .student-finance-history__row > div:nth-child(3) {
+    display: none;
+  }
+}

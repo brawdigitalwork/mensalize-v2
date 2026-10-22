@@ -18,6 +18,13 @@ import {
 
 import Button from '../../components/Button'
 import {
+  formatCurrency as formatFinanceCurrency,
+  formatPaymentDateTime,
+  formatShortDate,
+  getPaymentMethodLabel,
+  type StudentFinanceData,
+} from '../finance/financeData'
+import {
   getClassName,
   getGraduationName,
   getModalityName,
@@ -35,6 +42,8 @@ type StudentDetailPageProps = {
   student: Student
   onBack: () => void
   onUpdateStudent: (student: Student) => Promise<Student>
+  financeData?: StudentFinanceData
+  financeLoading?: boolean
 }
 
 type StudentEditDraft = {
@@ -138,6 +147,8 @@ function StudentDetailPage({
   student,
   onBack,
   onUpdateStudent,
+  financeData,
+  financeLoading = false,
 }: StudentDetailPageProps) {
   const [activeTab, setActiveTab] = useState<StudentDetailTab>('Visão geral')
   const [isEditing, setIsEditing] = useState(false)
@@ -163,9 +174,11 @@ function StudentDetailPage({
       academyClass.active && academyClass.modalityId === student.modalityId,
   )
   const graduationOptions = getGraduationOptions(catalogs, student.modalityId)
+  const latestFinancePayment = financeData?.payments[0] ?? null
+
   const hasRecentActivity = Boolean(
     student.history.lastAttendance ||
-    student.history.lastPayment ||
+    latestFinancePayment ||
     student.history.lastGraduation,
   )
 
@@ -421,7 +434,7 @@ function StudentDetailPage({
                     </article>
                   )}
 
-                  {student.history.lastPayment && (
+                  {latestFinancePayment && (
                     <article>
                       <div className="student-timeline__icon">
                         <WalletCards aria-hidden="true" size={16} />
@@ -429,11 +442,14 @@ function StudentDetailPage({
                       <div>
                         <strong>Mensalidade registrada</strong>
                         <span>
-                          Pagamento via {student.history.lastPayment.method} •{' '}
-                          {formatCurrency(student.history.lastPayment.amount)}
+                          Pagamento via{' '}
+                          {getPaymentMethodLabel(latestFinancePayment.method)} •{' '}
+                          {formatFinanceCurrency(latestFinancePayment.amount)}
                         </span>
                       </div>
-                      <time>{student.history.lastPayment.dateLabel}</time>
+                      <time>
+                        {formatPaymentDateTime(latestFinancePayment.paidAt)}
+                      </time>
                     </article>
                   )}
 
@@ -510,37 +526,97 @@ function StudentDetailPage({
           <header>
             <span>Financeiro</span>
             <h2>Mensalidades e pagamentos</h2>
-            <p>Resumo financeiro individual do aluno.</p>
+            <p>Resumo financeiro individual do aluno com dados do Supabase.</p>
           </header>
 
-          <div className="student-tab-cards">
-            <article>
-              <CircleDollarSign aria-hidden="true" size={20} />
-              <span>Mensalidade atual</span>
-              <strong>{formatCurrency(student.monthlyFee)}</strong>
-              <small>Vencimento todo dia {student.dueDay}</small>
-            </article>
-            <article>
-              <WalletCards aria-hidden="true" size={20} />
-              <span>Situação</span>
-              <strong>{student.finance}</strong>
-              <small>Referente ao mês atual</small>
-            </article>
-            <article>
-              <CheckCircle2 aria-hidden="true" size={20} />
-              <span>Último pagamento</span>
-              <strong>
-                {student.history.lastPayment?.dateLabel ?? 'Nenhum pagamento'}
-              </strong>
-              <small>
-                {student.history.lastPayment
-                  ? `${student.history.lastPayment.method} • ${formatCurrency(
-                      student.history.lastPayment.amount,
-                    )}`
-                  : 'Ainda não há pagamentos registrados.'}
-              </small>
-            </article>
-          </div>
+          {financeLoading ? (
+            <div className="student-finance-loading">
+              Carregando financeiro...
+            </div>
+          ) : (
+            <>
+              <div className="student-tab-cards">
+                <article>
+                  <CircleDollarSign aria-hidden="true" size={20} />
+                  <span>Mensalidade atual</span>
+                  <strong>{formatCurrency(student.monthlyFee)}</strong>
+                  <small>Vencimento todo dia {student.dueDay}</small>
+                </article>
+                <article>
+                  <WalletCards aria-hidden="true" size={20} />
+                  <span>Situação</span>
+                  <strong>{student.finance}</strong>
+                  <small>Referente ao mês atual e débitos anteriores</small>
+                </article>
+                <article>
+                  <CheckCircle2 aria-hidden="true" size={20} />
+                  <span>Último pagamento</span>
+                  <strong>
+                    {latestFinancePayment
+                      ? formatPaymentDateTime(latestFinancePayment.paidAt)
+                      : 'Nenhum pagamento'}
+                  </strong>
+                  <small>
+                    {latestFinancePayment
+                      ? `${getPaymentMethodLabel(latestFinancePayment.method)} • ${formatFinanceCurrency(
+                          latestFinancePayment.amount,
+                        )}`
+                      : 'Ainda não há pagamentos registrados.'}
+                  </small>
+                </article>
+              </div>
+
+              <div className="student-finance-history">
+                <div className="student-finance-history__header">
+                  <div>
+                    <span>Histórico</span>
+                    <h3>Mensalidades recentes</h3>
+                  </div>
+                </div>
+
+                {financeData && financeData.charges.length > 0 ? (
+                  financeData.charges.map((charge) => (
+                    <div
+                      className="student-finance-history__row"
+                      key={charge.id}
+                    >
+                      <div>
+                        <strong>{formatShortDate(charge.competence)}</strong>
+                        <span>
+                          Vencimento {formatShortDate(charge.dueDate)}
+                        </span>
+                      </div>
+                      <div>
+                        <span>Valor</span>
+                        <strong>{formatFinanceCurrency(charge.amount)}</strong>
+                      </div>
+                      <div>
+                        <span>Saldo</span>
+                        <strong>{formatFinanceCurrency(charge.balance)}</strong>
+                      </div>
+                      <span
+                        className={`student-finance-history__status student-finance-history__status--${charge.status}`}
+                      >
+                        {charge.status === 'paga'
+                          ? 'Pago'
+                          : charge.status === 'em_atraso'
+                            ? 'Em atraso'
+                            : charge.status === 'vence_hoje'
+                              ? 'Vence hoje'
+                              : charge.status === 'cancelada'
+                                ? 'Cancelada'
+                                : 'Em aberto'}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="student-finance-empty">
+                    Nenhuma mensalidade registrada ainda.
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </section>
       )}
 
