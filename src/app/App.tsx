@@ -23,14 +23,22 @@ import {
 import Button from '../components/Button'
 import Card from '../components/Card'
 import { BRAND } from '../config/brand'
+import StudentDetailPage from '../features/students/StudentDetailPage'
+import StudentsPage, { type Student } from '../features/students/StudentsPage'
 import './App.css'
+
+type AppSection = 'dashboard' | 'students' | 'student-detail'
 
 const menuGroups = [
   {
     label: 'Gestão',
     items: [
-      { label: 'Visão geral', icon: LayoutDashboard, active: true },
-      { label: 'Alunos', icon: Users },
+      {
+        label: 'Visão geral',
+        icon: LayoutDashboard,
+        section: 'dashboard' as const,
+      },
+      { label: 'Alunos', icon: Users, section: 'students' as const },
       { label: 'Financeiro', icon: WalletCards },
       { label: 'Turmas', icon: CalendarDays },
       { label: 'Chamada', icon: ClipboardCheck },
@@ -104,6 +112,8 @@ function getCurrentDate() {
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState<AppSection>('dashboard')
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -118,6 +128,19 @@ function App() {
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [activeSection])
+
+  function handleOpenStudent(student: Student) {
+    setSelectedStudent(student)
+    setActiveSection('student-detail')
+  }
+
+  function handleBackToStudents() {
+    setActiveSection('students')
+  }
 
   return (
     <div className="app-shell">
@@ -169,10 +192,19 @@ function App() {
                   return (
                     <button
                       className={`sidebar__item ${
-                        item.active ? 'sidebar__item--active' : ''
+                        item.section === activeSection ||
+                        (item.section === 'students' &&
+                          activeSection === 'student-detail')
+                          ? 'sidebar__item--active'
+                          : ''
                       }`}
                       key={item.label}
-                      onClick={() => setMenuOpen(false)}
+                      onClick={() => {
+                        if (item.section) {
+                          setActiveSection(item.section)
+                        }
+                        setMenuOpen(false)
+                      }}
                       type="button"
                     >
                       <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
@@ -227,221 +259,254 @@ function App() {
           </Button>
         </header>
 
-        <header className="topbar">
-          <div>
-            <span className="page-label">Visão geral</span>
-            <h1>{getGreeting()}, Brayan</h1>
-            <p className="current-date">{getCurrentDate()}</p>
-          </div>
-        </header>
+        {activeSection === 'students' ? (
+          <StudentsPage onOpenStudent={handleOpenStudent} />
+        ) : activeSection === 'student-detail' && selectedStudent ? (
+          <StudentDetailPage
+            onBack={handleBackToStudents}
+            student={selectedStudent}
+          />
+        ) : (
+          <>
+            <header className="topbar">
+              <div>
+                <span className="page-label">Visão geral</span>
+                <h1>{getGreeting()}, Brayan</h1>
+                <p className="current-date">{getCurrentDate()}</p>
+              </div>
+            </header>
 
-        <section className="hero-grid">
-          <Card className="receivable-card">
-            <div className="receivable-card__top">
-              <span>A receber em outubro</span>
+            <section className="hero-grid">
+              <Card className="receivable-card">
+                <div className="receivable-card__top">
+                  <span>A receber em outubro</span>
 
-              <CircleDollarSign
-                aria-hidden="true"
-                size={24}
-                strokeWidth={1.8}
-              />
-            </div>
-
-            <strong className="receivable-card__value">R$ 2.148</strong>
-
-            <div className="receivable-card__bottom">
-              <span>22 mensalidades pendentes</span>
-
-              <button type="button">
-                Ver financeiro
-                <ArrowRight aria-hidden="true" size={16} />
-              </button>
-            </div>
-          </Card>
-
-          <Card className="overdue-card">
-            <div className="overdue-card__icon">
-              <AlertCircle aria-hidden="true" size={21} />
-            </div>
-
-            <div>
-              <span className="overdue-card__label">Em atraso</span>
-              <strong>8 alunos</strong>
-              <p>R$ 780 pendentes</p>
-            </div>
-
-            <button aria-label="Ver alunos em atraso" type="button">
-              <ArrowRight size={18} />
-            </button>
-          </Card>
-        </section>
-
-        <section className="month-summary">
-          <div>
-            <span>Recebido no mês</span>
-            <strong>R$ 5.720</strong>
-          </div>
-
-          <div>
-            <span>Alunos ativos</span>
-            <strong>84</strong>
-          </div>
-
-          <div>
-            <span>recebido</span>
-            <strong>73%</strong>
-          </div>
-
-          <div className="month-summary__progress">
-            <div>
-              <span>previsto em outubro</span>
-              <strong>R$ 7.868</strong>
-            </div>
-
-            <div className="progress">
-              <div className="progress__bar" />
-            </div>
-          </div>
-        </section>
-
-        <div className="dashboard-columns">
-          <div className="dashboard-main">
-            <Card className="attention-card">
-              <div className="section-header">
-                <div>
-                  <span className="section-kicker">Prioridades</span>
-                  <h2>Precisa da sua atenção</h2>
+                  <CircleDollarSign
+                    aria-hidden="true"
+                    size={24}
+                    strokeWidth={1.8}
+                  />
                 </div>
 
-                <span className="section-count">3</span>
+                <strong className="receivable-card__value">R$ 2.148</strong>
+
+                <div className="receivable-card__bottom">
+                  <span>22 mensalidades pendentes</span>
+
+                  <button type="button">
+                    Ver financeiro
+                    <ArrowRight aria-hidden="true" size={16} />
+                  </button>
+                </div>
+              </Card>
+
+              <Card className="overdue-card">
+                <div className="overdue-card__icon">
+                  <AlertCircle aria-hidden="true" size={21} />
+                </div>
+
+                <div>
+                  <span className="overdue-card__label">Em atraso</span>
+                  <strong>8 alunos</strong>
+                  <p>R$ 780 pendentes</p>
+                </div>
+
+                <button
+                  aria-label="Ver alunos em atraso"
+                  onClick={() => setActiveSection('students')}
+                  type="button"
+                >
+                  <ArrowRight size={18} />
+                </button>
+              </Card>
+            </section>
+
+            <section className="month-summary">
+              <div>
+                <span>Recebido no mês</span>
+                <strong>R$ 5.720</strong>
               </div>
 
-              <div className="attention-list">
-                {attentionItems.map((item) => (
-                  <div className="attention-item" key={item.title}>
-                    <div
-                      className={`attention-item__indicator attention-item__indicator--${item.type}`}
-                    />
+              <div>
+                <span>Alunos ativos</span>
+                <strong>84</strong>
+              </div>
 
-                    <div className="attention-item__content">
-                      <strong>{item.title}</strong>
-                      <span>{item.description}</span>
+              <div>
+                <span>recebido</span>
+                <strong>73%</strong>
+              </div>
+
+              <div className="month-summary__progress">
+                <div>
+                  <span>previsto em outubro</span>
+                  <strong>R$ 7.868</strong>
+                </div>
+
+                <div className="progress">
+                  <div className="progress__bar" />
+                </div>
+              </div>
+            </section>
+
+            <div className="dashboard-columns">
+              <div className="dashboard-main">
+                <Card className="attention-card">
+                  <div className="section-header">
+                    <div>
+                      <span className="section-kicker">Prioridades</span>
+                      <h2>Precisa da sua atenção</h2>
                     </div>
 
-                    <button type="button">
-                      {item.action}
+                    <span className="section-count">3</span>
+                  </div>
+
+                  <div className="attention-list">
+                    {attentionItems.map((item) => (
+                      <div className="attention-item" key={item.title}>
+                        <div
+                          className={`attention-item__indicator attention-item__indicator--${item.type}`}
+                        />
+
+                        <div className="attention-item__content">
+                          <strong>{item.title}</strong>
+                          <span>{item.description}</span>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            if (item.action === 'Ver alunos') {
+                              setActiveSection('students')
+                            }
+                          }}
+                          type="button"
+                        >
+                          {item.action}
+                          <ArrowRight aria-hidden="true" size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                <Card className="payments-card">
+                  <div className="section-header">
+                    <div>
+                      <span className="section-kicker">Financeiro</span>
+                      <h2>Recebimentos recentes</h2>
+                    </div>
+
+                    <button className="text-action" type="button">
+                      Ver todos
                       <ArrowRight aria-hidden="true" size={15} />
                     </button>
                   </div>
-                ))}
+
+                  <div className="payment-list">
+                    {recentPayments.map((payment) => (
+                      <div className="payment-item" key={payment.name}>
+                        <div className="payment-item__status">
+                          <CheckCircle2
+                            aria-hidden="true"
+                            size={19}
+                            strokeWidth={2}
+                          />
+                        </div>
+
+                        <div className="payment-item__person">
+                          <strong>{payment.name}</strong>
+                          <span>{payment.description}</span>
+                        </div>
+
+                        <strong className="payment-item__value">
+                          {payment.value}
+                        </strong>
+
+                        <span className="payment-item__badge">Pago</span>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
               </div>
-            </Card>
 
-            <Card className="payments-card">
-              <div className="section-header">
-                <div>
-                  <span className="section-kicker">Financeiro</span>
-                  <h2>Recebimentos recentes</h2>
-                </div>
-
-                <button className="text-action" type="button">
-                  Ver todos
-                  <ArrowRight aria-hidden="true" size={15} />
-                </button>
-              </div>
-
-              <div className="payment-list">
-                {recentPayments.map((payment) => (
-                  <div className="payment-item" key={payment.name}>
-                    <div className="payment-item__status">
-                      <CheckCircle2
-                        aria-hidden="true"
-                        size={19}
-                        strokeWidth={2}
-                      />
+              <aside className="dashboard-side">
+                <Card className="today-card">
+                  <div className="section-header">
+                    <div>
+                      <span className="section-kicker">Agenda</span>
+                      <h2>Hoje</h2>
                     </div>
 
-                    <div className="payment-item__person">
-                      <strong>{payment.name}</strong>
-                      <span>{payment.description}</span>
+                    <CalendarDays
+                      aria-hidden="true"
+                      className="today-card__calendar"
+                      size={21}
+                    />
+                  </div>
+
+                  <div className="today-list">
+                    <div className="today-item">
+                      <span className="today-item__time">19:00</span>
+
+                      <div>
+                        <strong>Turma Adulto</strong>
+                        <span>18 alunos matriculados</span>
+                      </div>
                     </div>
 
-                    <strong className="payment-item__value">
-                      {payment.value}
-                    </strong>
+                    <div className="today-item">
+                      <span className="today-item__time">Hoje</span>
 
-                    <span className="payment-item__badge">Pago</span>
+                      <div>
+                        <strong>3 vencimentos</strong>
+                        <span>Mensalidades para acompanhar</span>
+                      </div>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </Card>
-          </div>
 
-          <aside className="dashboard-side">
-            <Card className="today-card">
-              <div className="section-header">
-                <div>
-                  <span className="section-kicker">Agenda</span>
-                  <h2>Hoje</h2>
-                </div>
+                  <button className="today-card__action" type="button">
+                    <ClipboardCheck aria-hidden="true" size={17} />
+                    Fazer chamada
+                  </button>
+                </Card>
 
-                <CalendarDays
-                  aria-hidden="true"
-                  className="today-card__calendar"
-                  size={21}
-                />
-              </div>
-
-              <div className="today-list">
-                <div className="today-item">
-                  <span className="today-item__time">19:00</span>
-
+                <Card className="quick-payment">
                   <div>
-                    <strong>Turma Adulto</strong>
-                    <span>18 alunos matriculados</span>
+                    <CircleDollarSign aria-hidden="true" size={22} />
                   </div>
-                </div>
 
-                <div className="today-item">
-                  <span className="today-item__time">Hoje</span>
+                  <strong>Recebeu uma mensalidade?</strong>
+                  <span>Registre o pagamento em poucos segundos.</span>
 
-                  <div>
-                    <strong>3 vencimentos</strong>
-                    <span>Mensalidades para acompanhar</span>
-                  </div>
-                </div>
-              </div>
-
-              <button className="today-card__action" type="button">
-                <ClipboardCheck aria-hidden="true" size={17} />
-                Fazer chamada
-              </button>
-            </Card>
-
-            <Card className="quick-payment">
-              <div>
-                <CircleDollarSign aria-hidden="true" size={22} />
-              </div>
-
-              <strong>Recebeu uma mensalidade?</strong>
-              <span>Registre o pagamento em poucos segundos.</span>
-
-              <Button>Registrar pagamento</Button>
-            </Card>
-          </aside>
-        </div>
+                  <Button>Registrar pagamento</Button>
+                </Card>
+              </aside>
+            </div>
+          </>
+        )}
       </main>
 
       <nav className="mobile-nav" aria-label="Navegação principal">
         <button
-          className="mobile-nav__item mobile-nav__item--active"
+          className={`mobile-nav__item ${
+            activeSection === 'dashboard' ? 'mobile-nav__item--active' : ''
+          }`}
+          onClick={() => setActiveSection('dashboard')}
           type="button"
         >
           <LayoutDashboard aria-hidden="true" size={20} />
           <span>Início</span>
         </button>
 
-        <button className="mobile-nav__item" type="button">
+        <button
+          className={`mobile-nav__item ${
+            activeSection === 'students' || activeSection === 'student-detail'
+              ? 'mobile-nav__item--active'
+              : ''
+          }`}
+          onClick={() => setActiveSection('students')}
+          type="button"
+        >
           <Users aria-hidden="true" size={20} />
           <span>Alunos</span>
         </button>
