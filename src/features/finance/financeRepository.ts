@@ -141,10 +141,9 @@ export async function loadFinanceDashboard(
     currentCharges: ((currentResult.data ?? []) as ChargeRow[]).map(mapCharge),
     overdueCharges: ((overdueResult.data ?? []) as ChargeRow[]).map(mapCharge),
     recentPayments: ((recentResult.data ?? []) as PaymentRow[]).map(mapPayment),
-    receivedThisMonth: (monthPaymentsResult.data ?? []).reduce(
-      (total, payment) => total + Number(payment.valor),
-      0,
-    ),
+    receivedThisMonth: (
+      (monthPaymentsResult.data ?? []) as Array<{ valor: number | string }>
+    ).reduce((total, payment) => total + Number(payment.valor), 0),
   }
 }
 

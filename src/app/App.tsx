@@ -25,6 +25,25 @@ import {
 import Button from '../components/Button'
 import Card from '../components/Card'
 import { BRAND } from '../config/brand'
+import AttendancePage from '../features/attendance/AttendancePage'
+import ProfessorDashboard from '../features/attendance/ProfessorDashboard'
+import {
+  applyAttendanceToStudents,
+  emptyAttendanceHub,
+  type AttendanceCallData,
+  type AttendanceHubData,
+  type StudentAttendanceSummary,
+  type TodayAttendanceClass,
+} from '../features/attendance/attendanceData'
+import {
+  finalizeAttendanceCall,
+  loadAttendanceCall,
+  loadAttendanceHub,
+  loadStudentAttendanceSummaries,
+  markAllStudentsPresent,
+  setStudentPresence,
+  startOrResumeAttendanceCall,
+} from '../features/attendance/attendanceRepository'
 import LoginPage from '../features/auth/LoginPage'
 import FinancePage from '../features/finance/FinancePage'
 import {
@@ -61,7 +80,13 @@ import { supabase, supabaseConfigured } from '../lib/supabase'
 import './App.css'
 
 type AppSection =
-  'dashboard' | 'students' | 'student-detail' | 'student-create' | 'finance'
+  | 'dashboard'
+  | 'students'
+  | 'student-detail'
+  | 'student-create'
+  | 'finance'
+  | 'classes'
+  | 'attendance'
 
 const menuGroups = [
   {
@@ -74,16 +99,20 @@ const menuGroups = [
       },
       { label: 'Alunos', icon: Users, section: 'students' as const },
       { label: 'Financeiro', icon: WalletCards, section: 'finance' as const },
-      { label: 'Turmas', icon: CalendarDays },
-      { label: 'Chamada', icon: ClipboardCheck },
+      { label: 'Turmas', icon: CalendarDays, section: 'classes' as const },
+      {
+        label: 'Chamada',
+        icon: ClipboardCheck,
+        section: 'attendance' as const,
+      },
     ],
   },
   {
     label: 'Academia',
     items: [
-      { label: 'Graduação', icon: GraduationCap },
-      { label: 'Ranking', icon: Trophy },
-      { label: 'Comunicados', icon: Megaphone },
+      { label: 'Graduação', icon: GraduationCap, section: undefined },
+      { label: 'Ranking', icon: Trophy, section: undefined },
+      { label: 'Comunicados', icon: Megaphone, section: undefined },
     ],
   },
 ]
@@ -153,6 +182,11 @@ function App() {
   const [studentFinance, setStudentFinance] =
     useState<StudentFinanceData | null>(null)
   const [studentFinanceLoading, setStudentFinanceLoading] = useState(false)
+  const [attendanceHub, setAttendanceHub] =
+    useState<AttendanceHubData>(emptyAttendanceHub)
+  const [attendanceError, setAttendanceError] = useState('')
+  const [attendanceLoading, setAttendanceLoading] = useState(false)
+  const [activeCall, setActiveCall] = useState<AttendanceCallData | null>(null)
 
   const selectedStudent =
     selectedStudentId === null
@@ -205,6 +239,9 @@ function App() {
           setFinanceDashboard(emptyFinanceDashboard)
           setFinanceError('')
           setStudentFinance(null)
+          setAttendanceHub(emptyAttendanceHub)
+          setAttendanceError('')
+          setActiveCall(null)
         }
       },
     )
@@ -234,15 +271,39 @@ function App() {
 
         let nextFinance = emptyFinanceDashboard
         let nextFinanceError = ''
+        let nextAttendance = emptyAttendanceHub
+        let nextAttendanceError = ''
+        let attendanceSummaries: StudentAttendanceSummary[] = []
 
-        try {
-          nextFinance = await loadFinanceDashboard(session.academyId)
-        } catch (financeLoadError) {
-          nextFinanceError =
-            financeLoadError instanceof Error
-              ? financeLoadError.message
-              : 'Não foi possível carregar o financeiro.'
-        }
+        await Promise.all([
+          loadFinanceDashboard(session.academyId)
+            .then((data) => {
+              nextFinance = data
+            })
+            .catch((financeLoadError: unknown) => {
+              nextFinanceError =
+                financeLoadError instanceof Error
+                  ? financeLoadError.message
+                  : 'Não foi possível carregar o financeiro.'
+            }),
+          loadAttendanceHub(session.academyId, currentUser.id, session.role)
+            .then((data) => {
+              nextAttendance = data
+            })
+            .catch((attendanceLoadError: unknown) => {
+              nextAttendanceError =
+                attendanceLoadError instanceof Error
+                  ? attendanceLoadError.message
+                  : 'Não foi possível carregar as aulas de hoje.'
+            }),
+          loadStudentAttendanceSummaries(session.academyId)
+            .then((data) => {
+              attendanceSummaries = data
+            })
+            .catch(() => {
+              attendanceSummaries = []
+            }),
+        ])
 
         if (cancelled) return
 
@@ -250,7 +311,14 @@ function App() {
         setCatalogs(nextCatalogs)
         setFinanceDashboard(nextFinance)
         setFinanceError(nextFinanceError)
-        setStudents(applyFinanceToStudents(rawStudents, nextFinance))
+        setAttendanceHub(nextAttendance)
+        setAttendanceError(nextAttendanceError)
+        setStudents(
+          applyAttendanceToStudents(
+            applyFinanceToStudents(rawStudents, nextFinance),
+            attendanceSummaries,
+          ),
+        )
       } catch (error) {
         if (cancelled) return
         setDataError(
@@ -345,6 +413,121 @@ function App() {
     }
   }
 
+  async function refreshAttendance() {
+    if (!academySession || !user) return emptyAttendanceHub
+
+    setAttendanceLoading(true)
+
+    try {
+      const nextAttendance = await loadAttendanceHub(
+        academySession.academyId,
+        user.id,
+        academySession.role,
+      )
+      setAttendanceHub(nextAttendance)
+      setAttendanceError('')
+      return nextAttendance
+    } catch (error) {
+      setAttendanceError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível atualizar as aulas.',
+      )
+      throw error
+    } finally {
+      setAttendanceLoading(false)
+    }
+  }
+
+  async function handleStartAttendanceCall(academyClass: TodayAttendanceClass) {
+    if (!academySession) throw new Error('Academia não carregada.')
+
+    setAttendanceLoading(true)
+    setAttendanceError('')
+
+    try {
+      const call = academyClass.call
+        ? await loadAttendanceCall(
+            academySession.academyId,
+            academyClass.call.id,
+          )
+        : await startOrResumeAttendanceCall(
+            academySession.academyId,
+            academyClass.id,
+            academyClass.todaySchedule.id,
+            attendanceHub.date,
+            academyClass.todaySchedule.startTime,
+          )
+
+      setActiveCall(call)
+      setActiveSection('attendance')
+    } catch (error) {
+      setAttendanceError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível abrir a chamada.',
+      )
+    } finally {
+      setAttendanceLoading(false)
+    }
+  }
+
+  async function handleTogglePresence(studentId: string, present: boolean) {
+    if (!academySession || !activeCall) {
+      throw new Error('Chamada não carregada.')
+    }
+
+    await setStudentPresence(
+      academySession.academyId,
+      activeCall.id,
+      studentId,
+      present,
+    )
+    setActiveCall(
+      await loadAttendanceCall(academySession.academyId, activeCall.id),
+    )
+  }
+
+  async function handleMarkAllPresent(studentIds: string[]) {
+    if (!academySession || !activeCall) {
+      throw new Error('Chamada não carregada.')
+    }
+
+    await markAllStudentsPresent(
+      academySession.academyId,
+      activeCall.id,
+      studentIds,
+    )
+    setActiveCall(
+      await loadAttendanceCall(academySession.academyId, activeCall.id),
+    )
+  }
+
+  async function handleFinalizeAttendanceCall() {
+    if (!academySession || !activeCall) {
+      throw new Error('Chamada não carregada.')
+    }
+
+    await finalizeAttendanceCall(activeCall.id)
+    const refreshedCall = await loadAttendanceCall(
+      academySession.academyId,
+      activeCall.id,
+    )
+    setActiveCall(refreshedCall)
+    await refreshAttendance()
+
+    const summaries = await loadStudentAttendanceSummaries(
+      academySession.academyId,
+    )
+    setStudents((currentStudents) =>
+      applyAttendanceToStudents(currentStudents, summaries),
+    )
+  }
+
+  function handleCloseAttendanceCall() {
+    setActiveCall(null)
+  }
+
   async function handleRegisterPayment(
     charge: FinanceCharge,
     amount: number,
@@ -385,13 +568,27 @@ function App() {
       updatedStudent,
     )
 
+    const currentStudent = students.find(
+      (student) => student.id === savedStudent.id,
+    )
+    const enrichedStudent = currentStudent
+      ? {
+          ...savedStudent,
+          finance: currentStudent.finance,
+          attendance: currentStudent.attendance,
+          history: currentStudent.history,
+        }
+      : savedStudent
+
     setStudents((currentStudents) =>
       currentStudents.map((student) =>
-        student.id === savedStudent.id ? savedStudent : student,
+        student.id === enrichedStudent.id ? enrichedStudent : student,
       ),
     )
 
-    return savedStudent
+    await refreshAttendance().catch(() => undefined)
+
+    return enrichedStudent
   }
 
   async function handleCreateStudent(
@@ -408,6 +605,7 @@ function App() {
 
     setStudents((currentStudents) => [newStudent, ...currentStudents])
     await refreshFinance(academySession.academyId)
+    await refreshAttendance().catch(() => undefined)
     setSelectedStudentId(null)
     setStudentsNotice(`${newStudent.name} foi cadastrado no Tring.`)
     setActiveSection('students')
@@ -592,6 +790,21 @@ function App() {
             onRegisterPayment={handleRegisterPayment}
             students={students}
           />
+        ) : activeSection === 'classes' || activeSection === 'attendance' ? (
+          <AttendancePage
+            activeCall={activeCall}
+            catalogs={catalogs}
+            data={attendanceHub}
+            error={attendanceError}
+            loading={attendanceLoading}
+            mode={activeSection === 'classes' ? 'classes' : 'today'}
+            onCloseCall={handleCloseAttendanceCall}
+            onFinalizeCall={handleFinalizeAttendanceCall}
+            onMarkAllPresent={handleMarkAllPresent}
+            onStartCall={handleStartAttendanceCall}
+            onTogglePresence={handleTogglePresence}
+            students={students}
+          />
         ) : activeSection === 'students' ? (
           <StudentsPage
             catalogs={catalogs}
@@ -614,6 +827,13 @@ function App() {
             onBack={handleBackToStudents}
             onUpdateStudent={handleUpdateStudent}
             student={selectedStudent}
+          />
+        ) : academySession.role === 'professor' ? (
+          <ProfessorDashboard
+            data={attendanceHub}
+            displayName={displayName}
+            onOpenAttendance={() => setActiveSection('attendance')}
+            onStartCall={handleStartAttendanceCall}
           />
         ) : (
           <>
@@ -849,7 +1069,7 @@ function App() {
                   <div className="section-header">
                     <div>
                       <span className="section-kicker">Agenda</span>
-                      <h2>Hoje</h2>
+                      <h2>Aulas de hoje</h2>
                     </div>
 
                     <CalendarDays
@@ -860,31 +1080,37 @@ function App() {
                   </div>
 
                   <div className="today-list">
-                    <div className="today-item">
-                      <span className="today-item__time">Hoje</span>
-                      <div>
-                        <strong>
-                          {financeSummary.dueTodayCount} vencimentos
-                        </strong>
-                        <span>Mensalidades com vencimento hoje</span>
+                    {attendanceHub.todayClasses.length > 0 ? (
+                      attendanceHub.todayClasses
+                        .slice(0, 3)
+                        .map((academyClass) => (
+                          <div
+                            className="today-item"
+                            key={academyClass.todaySchedule.id}
+                          >
+                            <span className="today-item__time">
+                              {academyClass.todaySchedule.startTime.slice(0, 5)}
+                            </span>
+                            <div>
+                              <strong>{academyClass.name}</strong>
+                              <span>{academyClass.studentCount} alunos</span>
+                            </div>
+                          </div>
+                        ))
+                    ) : (
+                      <div className="dashboard-empty-state">
+                        Nenhuma aula programada para hoje.
                       </div>
-                    </div>
-                    <div className="today-item">
-                      <span className="today-item__time">Base</span>
-                      <div>
-                        <strong>{activeStudentsCount} alunos ativos</strong>
-                        <span>Dados reais da academia</span>
-                      </div>
-                    </div>
+                    )}
                   </div>
 
                   <button
                     className="today-card__action"
-                    onClick={() => setActiveSection('finance')}
+                    onClick={() => setActiveSection('attendance')}
                     type="button"
                   >
-                    <WalletCards aria-hidden="true" size={17} />
-                    Abrir financeiro
+                    <ClipboardCheck aria-hidden="true" size={17} />
+                    Abrir chamada
                   </button>
                 </Card>
 
@@ -933,16 +1159,31 @@ function App() {
           <span>Alunos</span>
         </button>
 
-        <button
-          className={`mobile-nav__item ${
-            activeSection === 'finance' ? 'mobile-nav__item--active' : ''
-          }`}
-          onClick={() => setActiveSection('finance')}
-          type="button"
-        >
-          <WalletCards aria-hidden="true" size={20} />
-          <span>Financeiro</span>
-        </button>
+        {academySession.role === 'professor' ? (
+          <button
+            className={`mobile-nav__item ${
+              activeSection === 'attendance' || activeSection === 'classes'
+                ? 'mobile-nav__item--active'
+                : ''
+            }`}
+            onClick={() => setActiveSection('attendance')}
+            type="button"
+          >
+            <ClipboardCheck aria-hidden="true" size={20} />
+            <span>Chamada</span>
+          </button>
+        ) : (
+          <button
+            className={`mobile-nav__item ${
+              activeSection === 'finance' ? 'mobile-nav__item--active' : ''
+            }`}
+            onClick={() => setActiveSection('finance')}
+            type="button"
+          >
+            <WalletCards aria-hidden="true" size={20} />
+            <span>Financeiro</span>
+          </button>
+        )}
 
         <button
           className="mobile-nav__item"
