@@ -39,6 +39,25 @@
   gap: 8px;
 }
 
+.students-notice {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: -4px 0 14px;
+  padding: 0 13px;
+  border: 1px solid #d8ebe2;
+  border-radius: 12px;
+  background: #f7fbf9;
+  color: var(--color-success);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.students-notice svg {
+  flex: 0 0 auto;
+}
+
 .student-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -735,4 +754,13 @@
     border-radius: 15px;
     background: #fff;
   }
+}
+
+.student-finance--neutral {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+}
+
+.student-finance--neutral > span {
+  background: #9aa0a8;
 }

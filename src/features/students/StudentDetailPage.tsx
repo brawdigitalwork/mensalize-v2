@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import {
   ArrowLeft,
@@ -10,21 +10,42 @@ import {
   GraduationCap,
   Pencil,
   Phone,
+  Save,
+  X,
   User,
   WalletCards,
 } from 'lucide-react'
 
 import Button from '../../components/Button'
-import type { Student } from './StudentsPage'
+import {
+  getClassName,
+  getGraduationName,
+  getModalityName,
+  getNextGraduationName,
+  type AcademyCatalogs,
+} from './academyCatalogs'
+import type { Student } from './studentsData'
 import './StudentDetailPage.css'
 
 type StudentDetailTab =
   'Visão geral' | 'Financeiro' | 'Presenças' | 'Graduação' | 'Dados'
 
 type StudentDetailPageProps = {
+  catalogs: AcademyCatalogs
   student: Student
   onBack: () => void
+  onUpdateStudent: (student: Student) => Promise<Student>
 }
+
+type StudentEditDraft = {
+  name: string
+  phone: string
+  classId: string
+  graduationId: string
+  status: Student['status']
+}
+
+type StudentEditErrors = Partial<Record<keyof StudentEditDraft, string>>
 
 const tabs: StudentDetailTab[] = [
   'Visão geral',
@@ -34,24 +55,192 @@ const tabs: StudentDetailTab[] = [
   'Dados',
 ]
 
-const nextBeltByCurrent: Record<string, string> = {
-  'Faixa branca': 'Faixa azul',
-  'Faixa amarela': 'Próxima graduação',
-  'Faixa azul': 'Faixa roxa',
-  'Faixa roxa': 'Faixa marrom',
-}
-
 function getFinanceClass(finance: Student['finance']) {
   if (finance === 'Em atraso') return 'danger'
   if (finance === 'Vence hoje') return 'warning'
-  return 'success'
+  if (finance === 'Em dia') return 'success'
+  return 'neutral'
 }
 
-function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
+const statusOptions: Student['status'][] = ['Ativo', 'Inativo']
+
+function getGraduationOptions(catalogs: AcademyCatalogs, modalityId: string) {
+  return catalogs.graduations
+    .filter(
+      (graduation) => graduation.active && graduation.modalityId === modalityId,
+    )
+    .sort((a, b) => a.order - b.order)
+}
+
+function createEditDraft(student: Student): StudentEditDraft {
+  return {
+    name: student.name,
+    phone: student.phone,
+    classId: student.classId ?? '',
+    graduationId: student.graduationId ?? '',
+    status: student.status,
+  }
+}
+
+function formatPhone(value: string) {
+  const digits = value.replace(/\D/g, '').slice(0, 11)
+
+  if (digits.length <= 2) return digits
+  if (digits.length <= 6) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
+  }
+  if (digits.length <= 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
+  }
+
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
+}
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value)
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function validateEditDraft(draft: StudentEditDraft): StudentEditErrors {
+  const errors: StudentEditErrors = {}
+  const phoneDigits = draft.phone.replace(/\D/g, '')
+
+  if (draft.name.trim().length < 3) {
+    errors.name = 'Informe um nome com pelo menos 3 caracteres.'
+  }
+
+  if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+    errors.phone = 'Informe um WhatsApp com DDD e 10 ou 11 dígitos.'
+  }
+
+  if (!draft.graduationId.trim()) {
+    errors.graduationId = 'Selecione uma graduação.'
+  }
+
+  return errors
+}
+
+function StudentDetailPage({
+  catalogs,
+  student,
+  onBack,
+  onUpdateStudent,
+}: StudentDetailPageProps) {
   const [activeTab, setActiveTab] = useState<StudentDetailTab>('Visão geral')
+  const [isEditing, setIsEditing] = useState(false)
+  const [editDraft, setEditDraft] = useState<StudentEditDraft>(() =>
+    createEditDraft(student),
+  )
+  const [editErrors, setEditErrors] = useState<StudentEditErrors>({})
+  const [saveMessage, setSaveMessage] = useState('')
+  const [saveError, setSaveError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   const financeClass = getFinanceClass(student.finance)
-  const nextBelt = nextBeltByCurrent[student.belt] ?? 'Próxima graduação'
+  const className = getClassName(catalogs, student.classId)
+  const graduationName = getGraduationName(catalogs, student.graduationId)
+  const modalityName = getModalityName(catalogs, student.modalityId)
+  const nextBelt = getNextGraduationName(
+    catalogs,
+    student.modalityId,
+    student.graduationId,
+  )
+  const classOptions = catalogs.classes.filter(
+    (academyClass) =>
+      academyClass.active && academyClass.modalityId === student.modalityId,
+  )
+  const graduationOptions = getGraduationOptions(catalogs, student.modalityId)
+  const hasRecentActivity = Boolean(
+    student.history.lastAttendance ||
+    student.history.lastPayment ||
+    student.history.lastGraduation,
+  )
+
+  function handleStartEditing() {
+    setActiveTab('Dados')
+    setEditDraft(createEditDraft(student))
+    setEditErrors({})
+    setSaveMessage('')
+    setSaveError('')
+    setIsEditing(true)
+  }
+
+  function handleCancelEditing() {
+    setEditDraft(createEditDraft(student))
+    setEditErrors({})
+    setSaveError('')
+    setIsEditing(false)
+  }
+
+  function updateEditDraft<Field extends keyof StudentEditDraft>(
+    field: Field,
+    value: StudentEditDraft[Field],
+  ) {
+    setEditDraft((currentDraft) => ({
+      ...currentDraft,
+      [field]: value,
+    }))
+
+    if (editErrors[field]) {
+      setEditErrors((currentErrors) => ({
+        ...currentErrors,
+        [field]: undefined,
+      }))
+    }
+  }
+
+  async function handleSaveStudent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const errors = validateEditDraft(editDraft)
+
+    if (Object.keys(errors).length > 0) {
+      setEditErrors(errors)
+      return
+    }
+
+    const updatedStudent: Student = {
+      ...student,
+      name: editDraft.name.trim(),
+      initials: getInitials(editDraft.name),
+      phone: formatPhone(editDraft.phone),
+      classId: editDraft.classId || null,
+      graduationId: editDraft.graduationId,
+      status: editDraft.status,
+    }
+
+    setSaving(true)
+    setSaveError('')
+
+    try {
+      const savedStudent = await onUpdateStudent(updatedStudent)
+      setEditDraft(createEditDraft(savedStudent))
+      setEditErrors({})
+      setIsEditing(false)
+      setSaveMessage('Dados atualizados no Tring.')
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível salvar as alterações.',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <section className="student-detail-page">
@@ -76,9 +265,9 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
             <div className="student-profile-hero__meta">
               <span>{student.status}</span>
               <span aria-hidden="true">•</span>
-              <span>{student.belt}</span>
+              <span>{graduationName}</span>
               <span aria-hidden="true">•</span>
-              <span>{student.className}</span>
+              <span>{className}</span>
             </div>
           </div>
         </div>
@@ -91,7 +280,7 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
             {student.finance}
           </span>
 
-          <Button variant="secondary">
+          <Button onClick={handleStartEditing} variant="secondary">
             <Pencil aria-hidden="true" size={16} />
             Editar dados
           </Button>
@@ -105,17 +294,17 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
           </div>
           <div>
             <span>Mensalidade</span>
-            <strong>R$ 90</strong>
+            <strong>{formatCurrency(student.monthlyFee)}</strong>
             <small>valor atual</small>
           </div>
           <div>
             <span>Vencimento</span>
-            <strong>Dia 10</strong>
+            <strong>Dia {student.dueDay}</strong>
             <small>todo mês</small>
           </div>
           <div>
             <span>Turma</span>
-            <strong>{student.className}</strong>
+            <strong>{className}</strong>
             <small>vínculo atual</small>
           </div>
         </div>
@@ -159,7 +348,9 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
                   <div>
                     <span>Financeiro</span>
                     <strong>{student.finance}</strong>
-                    <small>Mensalidade de R$ 90</small>
+                    <small>
+                      Mensalidade de {formatCurrency(student.monthlyFee)}
+                    </small>
                   </div>
                 </div>
 
@@ -180,8 +371,8 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
                   </div>
                   <div>
                     <span>Graduação</span>
-                    <strong>{student.belt}</strong>
-                    <small>Modalidade Jiu-jitsu</small>
+                    <strong>{graduationName}</strong>
+                    <small>Modalidade {modalityName}</small>
                   </div>
                 </div>
 
@@ -191,7 +382,7 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
                   </div>
                   <div>
                     <span>Turma</span>
-                    <strong>{student.className}</strong>
+                    <strong>{className}</strong>
                     <small>Vínculo atual</small>
                   </div>
                 </div>
@@ -206,40 +397,74 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
                 </div>
               </header>
 
-              <div className="student-timeline">
-                <article>
-                  <div className="student-timeline__icon">
-                    <ClipboardCheck aria-hidden="true" size={16} />
-                  </div>
-                  <div>
-                    <strong>Presença registrada</strong>
-                    <span>Turma {student.className}</span>
-                  </div>
-                  <time>Hoje, 19:04</time>
-                </article>
+              {hasRecentActivity ? (
+                <div className="student-timeline">
+                  {student.history.lastAttendance && (
+                    <article>
+                      <div className="student-timeline__icon">
+                        <ClipboardCheck aria-hidden="true" size={16} />
+                      </div>
+                      <div>
+                        <strong>Presença registrada</strong>
+                        <span>
+                          Turma{' '}
+                          {getClassName(
+                            catalogs,
+                            student.history.lastAttendance.classId,
+                          )}
+                        </span>
+                      </div>
+                      <time>
+                        {student.history.lastAttendance.dateLabel},{' '}
+                        {student.history.lastAttendance.time}
+                      </time>
+                    </article>
+                  )}
 
-                <article>
-                  <div className="student-timeline__icon">
-                    <WalletCards aria-hidden="true" size={16} />
-                  </div>
-                  <div>
-                    <strong>Mensalidade registrada</strong>
-                    <span>Pagamento via Pix • R$ 90</span>
-                  </div>
-                  <time>10/10</time>
-                </article>
+                  {student.history.lastPayment && (
+                    <article>
+                      <div className="student-timeline__icon">
+                        <WalletCards aria-hidden="true" size={16} />
+                      </div>
+                      <div>
+                        <strong>Mensalidade registrada</strong>
+                        <span>
+                          Pagamento via {student.history.lastPayment.method} •{' '}
+                          {formatCurrency(student.history.lastPayment.amount)}
+                        </span>
+                      </div>
+                      <time>{student.history.lastPayment.dateLabel}</time>
+                    </article>
+                  )}
 
-                <article>
-                  <div className="student-timeline__icon">
-                    <GraduationCap aria-hidden="true" size={16} />
-                  </div>
-                  <div>
-                    <strong>Graduação atualizada</strong>
-                    <span>{student.belt}</span>
-                  </div>
-                  <time>18/08</time>
-                </article>
-              </div>
+                  {student.history.lastGraduation && (
+                    <article>
+                      <div className="student-timeline__icon">
+                        <GraduationCap aria-hidden="true" size={16} />
+                      </div>
+                      <div>
+                        <strong>Graduação atualizada</strong>
+                        <span>
+                          {getGraduationName(
+                            catalogs,
+                            student.history.lastGraduation.graduationId,
+                          )}
+                        </span>
+                      </div>
+                      <time>{student.history.lastGraduation.dateLabel}</time>
+                    </article>
+                  )}
+                </div>
+              ) : (
+                <div className="student-empty-state">
+                  <Clock aria-hidden="true" size={21} />
+                  <strong>Nenhuma movimentação registrada ainda</strong>
+                  <span>
+                    Presenças, pagamentos e graduações aparecerão aqui conforme
+                    forem registrados.
+                  </span>
+                </div>
+              )}
             </section>
           </div>
 
@@ -292,8 +517,8 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
             <article>
               <CircleDollarSign aria-hidden="true" size={20} />
               <span>Mensalidade atual</span>
-              <strong>R$ 90</strong>
-              <small>Vencimento todo dia 10</small>
+              <strong>{formatCurrency(student.monthlyFee)}</strong>
+              <small>Vencimento todo dia {student.dueDay}</small>
             </article>
             <article>
               <WalletCards aria-hidden="true" size={20} />
@@ -304,8 +529,16 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
             <article>
               <CheckCircle2 aria-hidden="true" size={20} />
               <span>Último pagamento</span>
-              <strong>10/10/2026</strong>
-              <small>Pix • R$ 90</small>
+              <strong>
+                {student.history.lastPayment?.dateLabel ?? 'Nenhum pagamento'}
+              </strong>
+              <small>
+                {student.history.lastPayment
+                  ? `${student.history.lastPayment.method} • ${formatCurrency(
+                      student.history.lastPayment.amount,
+                    )}`
+                  : 'Ainda não há pagamentos registrados.'}
+              </small>
             </article>
           </div>
         </section>
@@ -329,14 +562,23 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
             <article>
               <CheckCircle2 aria-hidden="true" size={20} />
               <span>Presenças</span>
-              <strong>18</strong>
+              <strong>{student.history.attendanceCount}</strong>
               <small>No período atual</small>
             </article>
             <article>
               <Clock aria-hidden="true" size={20} />
               <span>Última presença</span>
-              <strong>Hoje</strong>
-              <small>19:04 • {student.className}</small>
+              <strong>
+                {student.history.lastAttendance?.dateLabel ?? 'Nenhuma'}
+              </strong>
+              <small>
+                {student.history.lastAttendance
+                  ? `${student.history.lastAttendance.time} • ${getClassName(
+                      catalogs,
+                      student.history.lastAttendance.classId,
+                    )}`
+                  : 'Ainda não há presenças registradas.'}
+              </small>
             </article>
           </div>
         </section>
@@ -354,8 +596,8 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
             <article>
               <GraduationCap aria-hidden="true" size={20} />
               <span>Graduação atual</span>
-              <strong>{student.belt}</strong>
-              <small>Jiu-jitsu</small>
+              <strong>{graduationName}</strong>
+              <small>{modalityName}</small>
             </article>
             <article>
               <CalendarDays aria-hidden="true" size={20} />
@@ -369,44 +611,208 @@ function StudentDetailPage({ student, onBack }: StudentDetailPageProps) {
 
       {activeTab === 'Dados' && (
         <section className="student-tab-panel">
-          <header className="student-tab-panel__data-header">
-            <div>
-              <span>Dados</span>
-              <h2>Informações do aluno</h2>
-              <p>Os dados ficam em modo de leitura até escolher editar.</p>
-            </div>
-            <Button variant="secondary">
-              <Pencil aria-hidden="true" size={16} />
-              Editar dados
-            </Button>
-          </header>
+          <form className="student-edit-form" onSubmit={handleSaveStudent}>
+            <header className="student-tab-panel__data-header">
+              <div>
+                <span>Dados</span>
+                <h2>Informações do aluno</h2>
+                <p>
+                  {isEditing
+                    ? 'Altere os dados cadastrais e salve quando terminar.'
+                    : 'Os dados ficam em modo de leitura até escolher editar.'}
+                </p>
+              </div>
 
-          <dl className="student-data-list">
-            <div>
-              <dt>Nome</dt>
-              <dd>{student.name}</dd>
-            </div>
-            <div>
-              <dt>WhatsApp</dt>
-              <dd>{student.phone}</dd>
-            </div>
-            <div>
-              <dt>Turma</dt>
-              <dd>{student.className}</dd>
-            </div>
-            <div>
-              <dt>Graduação</dt>
-              <dd>{student.belt}</dd>
-            </div>
-            <div>
-              <dt>Situação</dt>
-              <dd>{student.status}</dd>
-            </div>
-            <div>
-              <dt>Modalidade</dt>
-              <dd>Jiu-jitsu</dd>
-            </div>
-          </dl>
+              <div className="student-edit-actions">
+                {isEditing ? (
+                  <>
+                    <Button
+                      disabled={saving}
+                      onClick={handleCancelEditing}
+                      type="button"
+                      variant="secondary"
+                    >
+                      <X aria-hidden="true" size={16} />
+                      Cancelar
+                    </Button>
+                    <Button disabled={saving} type="submit">
+                      <Save aria-hidden="true" size={16} />
+                      {saving ? 'Salvando...' : 'Salvar alterações'}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    onClick={handleStartEditing}
+                    type="button"
+                    variant="secondary"
+                  >
+                    <Pencil aria-hidden="true" size={16} />
+                    Editar dados
+                  </Button>
+                )}
+              </div>
+            </header>
+
+            {saveMessage && !isEditing && (
+              <div className="student-edit-feedback" role="status">
+                <CheckCircle2 aria-hidden="true" size={16} />
+                {saveMessage}
+              </div>
+            )}
+
+            {saveError && isEditing && (
+              <div
+                className="student-edit-feedback student-edit-feedback--error"
+                role="alert"
+              >
+                {saveError}
+              </div>
+            )}
+
+            {isEditing ? (
+              <>
+                <div className="student-edit-grid">
+                  <label
+                    className={`student-edit-field ${
+                      editErrors.name ? 'student-edit-field--error' : ''
+                    }`}
+                  >
+                    <span>Nome</span>
+                    <input
+                      aria-invalid={Boolean(editErrors.name)}
+                      autoComplete="name"
+                      onChange={(event) =>
+                        updateEditDraft('name', event.target.value)
+                      }
+                      type="text"
+                      value={editDraft.name}
+                    />
+                    {editErrors.name && <small>{editErrors.name}</small>}
+                  </label>
+
+                  <label
+                    className={`student-edit-field ${
+                      editErrors.phone ? 'student-edit-field--error' : ''
+                    }`}
+                  >
+                    <span>WhatsApp</span>
+                    <input
+                      aria-invalid={Boolean(editErrors.phone)}
+                      autoComplete="tel"
+                      inputMode="tel"
+                      onChange={(event) =>
+                        updateEditDraft(
+                          'phone',
+                          formatPhone(event.target.value),
+                        )
+                      }
+                      type="tel"
+                      value={editDraft.phone}
+                    />
+                    {editErrors.phone && <small>{editErrors.phone}</small>}
+                  </label>
+
+                  <label className="student-edit-field">
+                    <span>Turma</span>
+                    <select
+                      onChange={(event) =>
+                        updateEditDraft('classId', event.target.value)
+                      }
+                      value={editDraft.classId}
+                    >
+                      <option value="">Sem turma</option>
+                      {classOptions.map((academyClass) => (
+                        <option key={academyClass.id} value={academyClass.id}>
+                          {academyClass.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label
+                    className={`student-edit-field ${
+                      editErrors.graduationId ? 'student-edit-field--error' : ''
+                    }`}
+                  >
+                    <span>Graduação</span>
+                    <select
+                      aria-invalid={Boolean(editErrors.graduationId)}
+                      onChange={(event) =>
+                        updateEditDraft('graduationId', event.target.value)
+                      }
+                      value={editDraft.graduationId}
+                    >
+                      {graduationOptions.map((graduation) => (
+                        <option key={graduation.id} value={graduation.id}>
+                          {graduation.name}
+                        </option>
+                      ))}
+                    </select>
+                    {editErrors.graduationId && (
+                      <small>{editErrors.graduationId}</small>
+                    )}
+                  </label>
+
+                  <label className="student-edit-field">
+                    <span>Situação</span>
+                    <select
+                      onChange={(event) =>
+                        updateEditDraft(
+                          'status',
+                          event.target.value as Student['status'],
+                        )
+                      }
+                      value={editDraft.status}
+                    >
+                      {statusOptions.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <div className="student-edit-field student-edit-field--readonly">
+                    <span>Modalidade</span>
+                    <strong>{modalityName}</strong>
+                    <small>Modalidade cadastrada para este aluno.</small>
+                  </div>
+                </div>
+
+                <p className="student-edit-note">
+                  Financeiro, mensalidade e frequência continuam sendo tratados
+                  nos módulos próprios.
+                </p>
+              </>
+            ) : (
+              <dl className="student-data-list">
+                <div>
+                  <dt>Nome</dt>
+                  <dd>{student.name}</dd>
+                </div>
+                <div>
+                  <dt>WhatsApp</dt>
+                  <dd>{student.phone}</dd>
+                </div>
+                <div>
+                  <dt>Turma</dt>
+                  <dd>{className}</dd>
+                </div>
+                <div>
+                  <dt>Graduação</dt>
+                  <dd>{graduationName}</dd>
+                </div>
+                <div>
+                  <dt>Situação</dt>
+                  <dd>{student.status}</dd>
+                </div>
+                <div>
+                  <dt>Modalidade</dt>
+                  <dd>{modalityName}</dd>
+                </div>
+              </dl>
+            )}
+          </form>
         </section>
       )}
     </section>

@@ -13,141 +13,68 @@ import {
 } from 'lucide-react'
 
 import Button from '../../components/Button'
+import {
+  getClassName,
+  getGraduationName,
+  getModalityName,
+  type AcademyCatalogs,
+} from './academyCatalogs'
+import type { Student } from './studentsData'
 import './StudentsPage.css'
 
 type StudentFilter = 'Todos' | 'Ativos' | 'Em atraso' | 'Sem turma'
-type FinanceStatus = 'Em dia' | 'Em atraso' | 'Vence hoje'
-type StudentStatus = 'Ativo' | 'Inativo'
-
-export type Student = {
-  id: number
-  name: string
-  initials: string
-  phone: string
-  className: string
-  belt: string
-  finance: FinanceStatus
-  status: StudentStatus
-  attendance: string
-}
-
-const students: Student[] = [
-  {
-    id: 1,
-    name: 'Bruno Ferreira',
-    initials: 'BF',
-    phone: '(31) 99942-1180',
-    className: 'Adulto Noite',
-    belt: 'Faixa azul',
-    finance: 'Em dia',
-    status: 'Ativo',
-    attendance: '82%',
-  },
-  {
-    id: 2,
-    name: 'João Martins',
-    initials: 'JM',
-    phone: '(31) 98836-2741',
-    className: 'Adulto Noite',
-    belt: 'Faixa branca',
-    finance: 'Em atraso',
-    status: 'Ativo',
-    attendance: '68%',
-  },
-  {
-    id: 3,
-    name: 'Ana Lima',
-    initials: 'AL',
-    phone: '(31) 99715-9032',
-    className: 'Feminino',
-    belt: 'Faixa roxa',
-    finance: 'Em dia',
-    status: 'Ativo',
-    attendance: '91%',
-  },
-  {
-    id: 4,
-    name: 'Lucas Almeida',
-    initials: 'LA',
-    phone: '(31) 99204-6157',
-    className: 'Juvenil',
-    belt: 'Faixa amarela',
-    finance: 'Vence hoje',
-    status: 'Ativo',
-    attendance: '76%',
-  },
-  {
-    id: 5,
-    name: 'Mariana Costa',
-    initials: 'MC',
-    phone: '(31) 99148-7720',
-    className: 'Sem turma',
-    belt: 'Faixa branca',
-    finance: 'Em dia',
-    status: 'Ativo',
-    attendance: '—',
-  },
-  {
-    id: 6,
-    name: 'Pedro Henrique',
-    initials: 'PH',
-    phone: '(31) 98423-5098',
-    className: 'Adulto Manhã',
-    belt: 'Faixa azul',
-    finance: 'Em atraso',
-    status: 'Ativo',
-    attendance: '71%',
-  },
-  {
-    id: 7,
-    name: 'Rafael Souza',
-    initials: 'RS',
-    phone: '(31) 99632-4410',
-    className: 'Sem turma',
-    belt: 'Faixa branca',
-    finance: 'Em dia',
-    status: 'Ativo',
-    attendance: '—',
-  },
-  {
-    id: 8,
-    name: 'Camila Ribeiro',
-    initials: 'CR',
-    phone: '(31) 98651-2284',
-    className: 'Feminino',
-    belt: 'Faixa azul',
-    finance: 'Em dia',
-    status: 'Inativo',
-    attendance: '54%',
-  },
-]
 
 const filters: StudentFilter[] = ['Todos', 'Ativos', 'Em atraso', 'Sem turma']
 
-function getFinanceClass(finance: FinanceStatus) {
+function getFinanceClass(finance: Student['finance']) {
   if (finance === 'Em atraso') return 'danger'
   if (finance === 'Vence hoje') return 'warning'
-  return 'success'
+  if (finance === 'Em dia') return 'success'
+  return 'neutral'
 }
 
 type StudentsPageProps = {
+  catalogs: AcademyCatalogs
+  students: Student[]
+  notice?: string
+  onCreateStudent: () => void
   onOpenStudent: (student: Student) => void
 }
 
-function StudentsPage({ onOpenStudent }: StudentsPageProps) {
+function StudentsPage({
+  catalogs,
+  students,
+  notice,
+  onCreateStudent,
+  onOpenStudent,
+}: StudentsPageProps) {
   const [query, setQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState<StudentFilter>('Todos')
-  const [classFilter, setClassFilter] = useState('Todas as turmas')
+  const [classFilter, setClassFilter] = useState('all')
 
   const classes = useMemo(
-    () => [
-      'Todas as turmas',
-      ...Array.from(
-        new Set(students.map((student) => student.className)),
-      ).filter((className) => className !== 'Sem turma'),
-    ],
-    [],
+    () => catalogs.classes.filter((academyClass) => academyClass.active),
+    [catalogs.classes],
   )
+
+  const metrics = useMemo(() => {
+    const now = new Date()
+
+    return {
+      active: students.filter((student) => student.status === 'Ativo').length,
+      overdue: students.filter((student) => student.finance === 'Em atraso')
+        .length,
+      withoutClass: students.filter((student) => student.classId === null)
+        .length,
+      newThisMonth: students.filter((student) => {
+        const createdAt = new Date(student.createdAt)
+        return (
+          createdAt.getFullYear() === now.getFullYear() &&
+          createdAt.getMonth() === now.getMonth()
+        )
+      }).length,
+    }
+  }, [students])
 
   const filteredStudents = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR')
@@ -162,14 +89,14 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
         activeFilter === 'Todos' ||
         (activeFilter === 'Ativos' && student.status === 'Ativo') ||
         (activeFilter === 'Em atraso' && student.finance === 'Em atraso') ||
-        (activeFilter === 'Sem turma' && student.className === 'Sem turma')
+        (activeFilter === 'Sem turma' && student.classId === null)
 
       const matchesClass =
-        classFilter === 'Todas as turmas' || student.className === classFilter
+        classFilter === 'all' || student.classId === classFilter
 
       return matchesQuery && matchesQuickFilter && matchesClass
     })
-  }, [activeFilter, classFilter, query])
+  }, [activeFilter, classFilter, query, students])
 
   return (
     <section className="students-page">
@@ -183,7 +110,7 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
           </p>
         </div>
 
-        <Button className="students-page__create">
+        <Button className="students-page__create" onClick={onCreateStudent}>
           <UserRoundPlus aria-hidden="true" size={18} />
           Novo aluno
         </Button>
@@ -195,7 +122,7 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
             <Users aria-hidden="true" size={19} />
           </div>
           <div>
-            <strong>84</strong>
+            <strong>{metrics.active}</strong>
             <span>Alunos ativos</span>
           </div>
           <small>Base atual</small>
@@ -206,10 +133,10 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
             <CircleDollarSign aria-hidden="true" size={19} />
           </div>
           <div>
-            <strong>8</strong>
+            <strong>{metrics.overdue}</strong>
             <span>Em atraso</span>
           </div>
-          <small>Precisam de atenção</small>
+          <small>Financeiro será conectado na próxima etapa</small>
         </article>
 
         <article className="student-metric">
@@ -217,7 +144,7 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
             <UserRoundX aria-hidden="true" size={19} />
           </div>
           <div>
-            <strong>6</strong>
+            <strong>{metrics.withoutClass}</strong>
             <span>Sem turma</span>
           </div>
           <small>Vínculo pendente</small>
@@ -228,12 +155,19 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
             <UserRoundPlus aria-hidden="true" size={19} />
           </div>
           <div>
-            <strong>3</strong>
+            <strong>{metrics.newThisMonth}</strong>
             <span>Novos no mês</span>
           </div>
-          <small>Entraram em outubro</small>
+          <small>Entraram neste mês</small>
         </article>
       </section>
+
+      {notice && (
+        <div className="students-notice" role="status">
+          <UserRoundPlus aria-hidden="true" size={16} />
+          {notice}
+        </div>
+      )}
 
       <section className="students-workspace">
         <div className="students-toolbar">
@@ -255,9 +189,10 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
               onChange={(event) => setClassFilter(event.target.value)}
               value={classFilter}
             >
-              {classes.map((className) => (
-                <option key={className} value={className}>
-                  {className}
+              <option value="all">Todas as turmas</option>
+              {classes.map((academyClass) => (
+                <option key={academyClass.id} value={academyClass.id}>
+                  {academyClass.name}
                 </option>
               ))}
             </select>
@@ -314,16 +249,18 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
 
                 <div className="student-row__detail student-row__class">
                   <span className="student-row__mobile-label">Turma</span>
-                  <strong>{student.className}</strong>
+                  <strong>{getClassName(catalogs, student.classId)}</strong>
                   <span>{student.status}</span>
                 </div>
 
                 <div className="student-row__detail">
                   <span className="student-row__mobile-label">Graduação</span>
-                  <strong>{student.belt}</strong>
+                  <strong>
+                    {getGraduationName(catalogs, student.graduationId)}
+                  </strong>
                   <span className="student-row__icon-label">
                     <GraduationCap aria-hidden="true" size={13} />
-                    Jiu-jitsu
+                    {getModalityName(catalogs, student.modalityId)}
                   </span>
                 </div>
 
@@ -369,7 +306,11 @@ function StudentsPage({ onOpenStudent }: StudentsPageProps) {
             <div className="students-empty">
               <Search aria-hidden="true" size={24} />
               <strong>Nenhum aluno encontrado</strong>
-              <span>Tente ajustar a busca ou os filtros.</span>
+              <span>
+                {students.length === 0
+                  ? 'Cadastre o primeiro aluno da academia.'
+                  : 'Tente ajustar a busca ou os filtros.'}
+              </span>
             </div>
           )}
         </div>

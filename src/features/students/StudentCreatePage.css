@@ -1,0 +1,433 @@
+.student-create-page {
+  padding: 22px 0 42px;
+}
+
+.student-create-back {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 18px -6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.student-create-back:hover {
+  background: var(--color-surface-secondary);
+  color: var(--color-text);
+}
+
+.student-create-form {
+  margin: 0;
+}
+
+.student-create-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 22px;
+}
+
+.student-create-heading__eyebrow {
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.student-create-heading h1 {
+  margin: 7px 0 6px;
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.student-create-heading p {
+  max-width: 680px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.student-create-heading__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.student-create-heading__actions .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.student-create-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(310px, 0.75fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.student-create-card {
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgb(13 13 13 / 5%);
+}
+
+.student-create-card__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.student-create-card__icon {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.student-create-card__icon--finance {
+  background: #f7f7f8;
+  color: #555b63;
+}
+
+.student-create-card__header span,
+.student-create-card__header h2,
+.student-create-card__header p {
+  display: block;
+}
+
+.student-create-card__header span {
+  color: var(--color-primary);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.student-create-card__header h2 {
+  margin: 3px 0 0;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.student-create-card__header p {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+}
+
+.student-create-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.student-create-field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 15px 16px 17px;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: #fff;
+}
+
+.student-create-field--wide {
+  grid-column: 1 / -1;
+}
+
+.student-create-field > span {
+  color: var(--color-text-secondary);
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.student-create-field input,
+.student-create-field select {
+  width: 100%;
+  min-height: 43px;
+  padding: 0 12px;
+  border: 1px solid #dfe2e6;
+  border-radius: 10px;
+  outline: 0;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.student-create-field input:focus,
+.student-create-field select:focus {
+  border-color: rgb(225 6 6 / 55%);
+  box-shadow: 0 0 0 3px rgb(225 6 6 / 8%);
+}
+
+.student-create-field--error input,
+.student-create-field--error select,
+.student-create-field--error .student-create-input-icon {
+  border-color: var(--color-danger);
+}
+
+.student-create-field > small {
+  color: var(--color-danger);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.student-create-field--readonly {
+  min-height: 102px;
+  background: #fafafa;
+}
+
+.student-create-field--readonly strong {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.student-create-field--readonly small {
+  color: #969ba2;
+}
+
+.student-create-side {
+  display: grid;
+  gap: 14px;
+}
+
+.student-create-card--finance {
+  padding-bottom: 18px;
+}
+
+.student-create-finance-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.student-create-finance-grid .student-create-field {
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+}
+
+.student-create-input-icon {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  border: 1px solid #dfe2e6;
+  border-radius: 10px;
+  background: #fff;
+  color: #7d8289;
+}
+
+.student-create-input-icon:focus-within {
+  border-color: rgb(225 6 6 / 55%);
+  box-shadow: 0 0 0 3px rgb(225 6 6 / 8%);
+}
+
+.student-create-input-icon input {
+  min-height: 39px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.student-create-input-icon input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.student-create-finance-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 13px;
+  border: 1px solid #d8ebe2;
+  border-radius: 12px;
+  background: #f7fbf9;
+  color: var(--color-success);
+}
+
+.student-create-finance-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.student-create-finance-note strong,
+.student-create-finance-note span {
+  display: block;
+}
+
+.student-create-finance-note strong {
+  font-size: 10px;
+}
+
+.student-create-finance-note span {
+  margin-top: 4px;
+  color: var(--color-text-secondary);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.student-create-help {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 15px;
+  background: #fafafa;
+}
+
+.student-create-help svg {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+}
+
+.student-create-help strong,
+.student-create-help span {
+  display: block;
+}
+
+.student-create-help strong {
+  font-size: 11px;
+}
+
+.student-create-help span {
+  margin-top: 5px;
+  color: var(--color-text-secondary);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.student-create-mobile-actions {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .student-create-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .student-create-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .student-create-page {
+    padding: 0 0 26px;
+  }
+
+  .student-create-back {
+    margin-bottom: 10px;
+  }
+
+  .student-create-heading {
+    display: block;
+    margin-bottom: 16px;
+  }
+
+  .student-create-heading h1 {
+    margin-top: 5px;
+    font-size: 29px;
+  }
+
+  .student-create-heading p {
+    max-width: 310px;
+    font-size: 11px;
+  }
+
+  .student-create-heading__actions {
+    display: none;
+  }
+
+  .student-create-layout {
+    gap: 10px;
+  }
+
+  .student-create-card {
+    padding: 16px;
+    border-radius: 16px;
+    box-shadow: 0 7px 22px rgb(13 13 13 / 4%);
+  }
+
+  .student-create-card__header {
+    margin-bottom: 15px;
+  }
+
+  .student-create-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-create-field--wide {
+    grid-column: auto;
+  }
+
+  .student-create-field {
+    padding: 12px 13px 14px;
+  }
+
+  .student-create-side {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .student-create-mobile-actions {
+    position: sticky;
+    z-index: 10;
+    bottom: 78px;
+    display: grid;
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 15px;
+    background: rgb(255 255 255 / 94%);
+    box-shadow: 0 10px 28px rgb(13 13 13 / 10%);
+    backdrop-filter: blur(14px);
+  }
+
+  .student-create-mobile-actions .button {
+    width: 100%;
+  }
+}
+
+.student-create-submit-error {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #f3cbd0;
+  border-radius: 12px;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: 11px;
+  font-weight: 650;
+}

@@ -395,6 +395,33 @@
   font-size: 9px;
 }
 
+.student-empty-state {
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 24px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.student-empty-state > svg {
+  color: var(--color-primary);
+}
+
+.student-empty-state strong {
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.student-empty-state span {
+  max-width: 420px;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
 .student-contact-card {
   display: grid;
   gap: 0;
@@ -574,6 +601,122 @@
   font-weight: 700;
 }
 
+.student-edit-form {
+  margin: 0;
+}
+
+.student-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.student-edit-actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.student-edit-feedback {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 0 12px;
+  border: 1px solid #cfe9de;
+  border-radius: 11px;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.student-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.student-edit-field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 14px 16px 16px;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: #fff;
+}
+
+.student-edit-field > span {
+  color: var(--color-text-secondary);
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.student-edit-field input,
+.student-edit-field select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dfe2e6;
+  border-radius: 10px;
+  outline: 0;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.student-edit-field input:focus,
+.student-edit-field select:focus {
+  border-color: rgb(225 6 6 / 55%);
+  box-shadow: 0 0 0 3px rgb(225 6 6 / 8%);
+}
+
+.student-edit-field--error input,
+.student-edit-field--error select {
+  border-color: var(--color-danger);
+}
+
+.student-edit-field > small {
+  color: var(--color-danger);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.student-edit-field--readonly {
+  min-height: 98px;
+  background: #fafafa;
+}
+
+.student-edit-field--readonly strong {
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.student-edit-field--readonly small {
+  color: #969ba2;
+}
+
+.student-edit-note {
+  margin: 12px 2px 0;
+  color: var(--color-text-secondary);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
 @media (max-width: 900px) {
   .student-profile-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -724,4 +867,41 @@
   .student-data-list > div {
     border-right: 0;
   }
+
+  .student-edit-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .student-edit-actions .button {
+    flex: 1;
+  }
+
+  .student-edit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-edit-field {
+    border-right: 0;
+  }
+
+  .student-edit-field input,
+  .student-edit-field select {
+    min-height: 44px;
+  }
+}
+
+.student-profile-finance--neutral {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+}
+
+.student-profile-finance--neutral > span {
+  background: #9aa0a8;
+}
+
+.student-edit-feedback--error {
+  border-color: #f3cbd0;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
