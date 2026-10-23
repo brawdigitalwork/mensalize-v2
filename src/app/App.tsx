@@ -56,6 +56,9 @@ import {
   registerGraduationEvolution,
 } from '../features/graduation/graduationRepository'
 import FinancePage from '../features/finance/FinancePage'
+import StudentPortalPage from '../features/student-portal/StudentPortalPage'
+import type { StudentPortalData } from '../features/student-portal/studentPortalData'
+import { loadStudentPortal } from '../features/student-portal/studentPortalRepository'
 import {
   applyFinanceToStudents,
   emptyFinanceDashboard,
@@ -209,6 +212,9 @@ function App() {
   const [graduationFocusStudentId, setGraduationFocusStudentId] = useState<
     string | null
   >(null)
+  const [studentPortal, setStudentPortal] = useState<StudentPortalData | null>(
+    null,
+  )
 
   const selectedStudent =
     selectedStudentId === null
@@ -267,6 +273,7 @@ function App() {
           setGraduationHistory([])
           setGraduationError('')
           setGraduationFocusStudentId(null)
+          setStudentPortal(null)
         }
       },
     )
@@ -289,11 +296,30 @@ function App() {
 
       try {
         const session = await loadAcademySession(currentUser.id)
-        const [nextCatalogs, rawStudents] = await Promise.all([
-          loadAcademyCatalogs(session.academyId),
-          loadStudents(session.academyId),
-        ])
+        const nextCatalogs = await loadAcademyCatalogs(session.academyId)
 
+        if (session.role === 'aluno') {
+          const portal = await loadStudentPortal(
+            session.academyId,
+            currentUser.id,
+          )
+
+          if (cancelled) return
+
+          setAcademySession(session)
+          setCatalogs(nextCatalogs)
+          setStudentPortal(portal)
+          setStudents([portal.student])
+          setFinanceDashboard(emptyFinanceDashboard)
+          setFinanceError('')
+          setAttendanceHub(emptyAttendanceHub)
+          setAttendanceError('')
+          setGraduationHistory(portal.graduationHistory)
+          setGraduationError('')
+          return
+        }
+
+        const rawStudents = await loadStudents(session.academyId)
         let nextFinance = emptyFinanceDashboard
         let nextFinanceError = ''
         let nextAttendance = emptyAttendanceHub
@@ -346,6 +372,7 @@ function App() {
 
         setAcademySession(session)
         setCatalogs(nextCatalogs)
+        setStudentPortal(null)
         setFinanceDashboard(nextFinance)
         setFinanceError(nextFinanceError)
         setAttendanceHub(nextAttendance)
@@ -736,6 +763,31 @@ function App() {
           Sair
         </Button>
       </div>
+    )
+  }
+
+  if (academySession.role === 'aluno') {
+    if (!studentPortal) {
+      return (
+        <div className="app-state-screen app-state-screen--error">
+          <strong>Seu perfil de aluno não foi encontrado</strong>
+          <span>
+            Peça para a academia vincular este acesso ao seu cadastro de aluno.
+          </span>
+          <Button onClick={handleLogout} variant="secondary">
+            Sair
+          </Button>
+        </div>
+      )
+    }
+
+    return (
+      <StudentPortalPage
+        academyName={academySession.academyName}
+        catalogs={catalogs}
+        data={studentPortal}
+        onLogout={handleLogout}
+      />
     )
   }
 
