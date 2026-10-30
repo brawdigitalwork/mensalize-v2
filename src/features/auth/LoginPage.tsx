@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { LockKeyhole, LogIn, Mail } from 'lucide-react'
+import { LockKeyhole, LogIn, UserRound } from 'lucide-react'
 
 import Button from '../../components/Button'
 import { BRAND } from '../../config/brand'
@@ -18,12 +18,12 @@ function LoginPage({
   loading = false,
   onLogin,
 }: LoginPageProps) {
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    await onLogin(email.trim(), password)
+    await onLogin(identifier.trim(), password)
   }
 
   return (
@@ -40,9 +40,9 @@ function LoginPage({
         </div>
 
         <div className="login-copy">
-          <span>Acesso à gestão</span>
+          <span>Seu acesso ao Tring</span>
           <h1>Entre no Tring</h1>
-          <p>Use o usuário proprietário criado no Supabase.</p>
+          <p>Use seus dados para entrar.</p>
         </div>
 
         {configurationMissing ? (
@@ -56,16 +56,16 @@ function LoginPage({
         ) : (
           <form className="login-form" onSubmit={handleSubmit}>
             <label>
-              <span>E-mail</span>
+              <span>Usuário ou e-mail</span>
               <div className="login-input">
-                <Mail aria-hidden="true" size={17} />
+                <UserRound aria-hidden="true" size={17} />
                 <input
-                  autoComplete="email"
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="seu@email.com"
+                  autoComplete="username"
+                  onChange={(event) => setIdentifier(event.target.value)}
+                  placeholder="seu.usuario ou seu@email.com"
                   required
-                  type="email"
-                  value={email}
+                  type="text"
+                  value={identifier}
                 />
               </div>
             </label>

@@ -1,0 +1,74 @@
+.teacher-access-layout {
+  min-height: 100vh;
+  background: #f6f6f7;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.teacher-access-card {
+  width: min(100%, 440px);
+  border: 1px solid #e8e8ec;
+  border-radius: 22px;
+  padding: 35px;
+  background: white;
+  box-shadow: 0 12px 50px #00000008;
+  display: grid;
+  gap: 16px;
+}
+.teacher-access-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 800;
+  font-size: 20px;
+}
+.teacher-access-brand > div {
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  background: #e10606;
+  display: grid;
+  place-items: center;
+  color: white;
+}
+.teacher-access-icon {
+  height: 45px;
+  width: 45px;
+  display: grid;
+  place-items: center;
+  background: #ffebeb;
+  color: #c60000;
+  border-radius: 13px;
+  margin-top: 15px;
+}
+.teacher-access-card h1 {
+  font-size: 27px;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+.teacher-access-card > p {
+  margin: 0 0 7px;
+  color: #6d727a;
+}
+.teacher-access-card label {
+  font-weight: 600;
+  font-size: 13px;
+  color: #464b52;
+  display: grid;
+  gap: 8px;
+}
+.teacher-access-card input {
+  border: 1px solid #dedee3;
+  border-radius: 10px;
+  padding: 13px 15px;
+  font-size: 16px;
+  min-width: 0;
+}
+.teacher-access-card button {
+  margin-top: 4px;
+}
+.teacher-access-card .teacher-access-error {
+  color: #b42318;
+  font-size: 13px;
+  margin: 0;
+}

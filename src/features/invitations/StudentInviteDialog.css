@@ -1,0 +1,141 @@
+.invite-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(13, 13, 13, 0.58);
+}
+
+.invite-dialog {
+  width: min(100%, 490px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border: 1px solid #eceef1;
+  border-radius: 22px;
+  background: #fff;
+  padding: clamp(22px, 4vw, 32px);
+  box-shadow: 0 24px 70px #0002;
+}
+
+.invite-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.invite-dialog__icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff0f0;
+  color: #e10606;
+}
+
+.invite-dialog__header > button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: #667085;
+}
+
+.invite-dialog h2 {
+  margin: 0 0 8px;
+  color: #141414;
+  font-size: clamp(21px, 3vw, 25px);
+  line-height: 1.25;
+}
+
+.invite-dialog p {
+  margin: 0 0 20px;
+  color: #565e69;
+  line-height: 1.55;
+}
+
+.invite-dialog__form,
+.invite-dialog__result {
+  display: grid;
+  gap: 14px;
+}
+
+.invite-dialog label {
+  color: #24262a;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.invite-dialog__input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #d9dfe6;
+  border-radius: 11px;
+}
+
+.invite-dialog__input input {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  outline: none;
+  color: #121212;
+  background: transparent;
+  font: inherit;
+}
+
+.invite-dialog small {
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.invite-dialog__error {
+  margin: 0 !important;
+  color: #b42318 !important;
+  font-size: 13px;
+}
+
+.invite-dialog__result textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 11px;
+  border: 1px solid #e0e3e7;
+  border-radius: 10px;
+  color: #334155;
+  background: #fafafa;
+  font: 12px/1.5 monospace;
+}
+
+.invite-dialog__success {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #087d50;
+  font-weight: 750;
+}
+
+.invite-dialog__result > p {
+  margin: 0;
+}
+
+.invite-dialog__hint {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  background: #fff7f7;
+  border: 1px solid #fee2e2;
+  border-radius: 12px;
+}
+.invite-dialog__hint strong {
+  color: #9f1515;
+  font-size: 13px;
+}
+.invite-dialog__hint span {
+  color: #555f6f;
+  font-size: 12px;
+  line-height: 1.6;
+}

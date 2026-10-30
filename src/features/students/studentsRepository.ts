@@ -49,6 +49,7 @@ type StudentRow = {
   dia_vencimento: number
   grau: number
   created_at: string
+  auth_user_id: string | null
 }
 
 function mapStudentRow(row: StudentRow): Student {
@@ -68,6 +69,7 @@ function mapStudentRow(row: StudentRow): Student {
     dueDay: row.dia_vencimento,
     createdAt: row.created_at,
     history: createEmptyStudentHistory(),
+    hasPortalAccess: Boolean(row.auth_user_id),
   }
 }
 
@@ -164,7 +166,7 @@ export async function loadAcademyCatalogs(
 }
 
 const studentSelect =
-  'id,academia_id,nome,whatsapp,situacao,modalidade_id,turma_id,graduacao_id,mensalidade_valor,dia_vencimento,grau,created_at'
+  'id,academia_id,nome,whatsapp,situacao,modalidade_id,turma_id,graduacao_id,mensalidade_valor,dia_vencimento,grau,created_at,auth_user_id'
 
 export async function loadStudents(academyId: string): Promise<Student[]> {
   const supabase = requireSupabase()

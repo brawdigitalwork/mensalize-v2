@@ -36,6 +36,7 @@ export type Student = {
   dueDay: number
   createdAt: string
   history: StudentHistory
+  hasPortalAccess?: boolean
 }
 
 export function createEmptyStudentHistory(): StudentHistory {

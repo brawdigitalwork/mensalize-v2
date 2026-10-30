@@ -1099,3 +1099,15 @@
     grid-column: 2;
   }
 }
+
+.student-profile-access-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  color: #087d50;
+  background: #ecfdf3;
+  font-size: 12px;
+  font-weight: 750;
+}

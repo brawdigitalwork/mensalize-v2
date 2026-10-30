@@ -15,6 +15,7 @@ import {
   Megaphone,
   Menu,
   MoreHorizontal,
+  UserRoundCheck,
   Plus,
   Trophy,
   Users,
@@ -45,6 +46,19 @@ import {
   startOrResumeAttendanceCall,
 } from '../features/attendance/attendanceRepository'
 import LoginPage from '../features/auth/LoginPage'
+import InviteAcceptancePage from '../features/invitations/InviteAcceptancePage'
+import UsernameActivationPage from '../features/invitations/UsernameActivationPage'
+import {
+  activateUsernameInvitation,
+  clearUsernameInvitation,
+  readUsernameInvitation,
+  usernameToEmail,
+} from '../features/invitations/usernameAccess'
+import {
+  acceptStudentInvitation,
+  clearPendingInvitation,
+  readPendingInvitation,
+} from '../features/invitations/inviteRepository'
 import GraduationPage from '../features/graduation/GraduationPage'
 import {
   applyGraduationToStudents,
@@ -76,6 +90,15 @@ import {
   loadStudentFinance,
   registerPayment,
 } from '../features/finance/financeRepository'
+import TeacherFirstAccessPage from '../features/teachers/TeacherFirstAccessPage'
+import TeachersPage from '../features/teachers/TeachersPage'
+import {
+  inviteTeacherByEmail,
+  loadTeachers,
+  saveTeacher,
+  type Teacher,
+  type TeacherInput,
+} from '../features/teachers/teachersRepository'
 import StudentCreatePage from '../features/students/StudentCreatePage'
 import StudentDetailPage from '../features/students/StudentDetailPage'
 import StudentsPage from '../features/students/StudentsPage'
@@ -101,6 +124,7 @@ type AppSection =
   | 'classes'
   | 'attendance'
   | 'graduation'
+  | 'teachers'
 
 const menuGroups = [
   {
@@ -112,6 +136,11 @@ const menuGroups = [
         section: 'dashboard' as const,
       },
       { label: 'Alunos', icon: Users, section: 'students' as const },
+      {
+        label: 'Professores',
+        icon: UserRoundCheck,
+        section: 'teachers' as const,
+      },
       { label: 'Financeiro', icon: WalletCards, section: 'finance' as const },
       { label: 'Turmas', icon: CalendarDays, section: 'classes' as const },
       {
@@ -178,16 +207,28 @@ function getRoleLabel(role: string) {
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [teacherFirstAccess, setTeacherFirstAccess] = useState(
+    () =>
+      new URL(window.location.href).searchParams.get('teacher_access') === '1',
+  )
   const [activeSection, setActiveSection] = useState<AppSection>('dashboard')
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(!supabaseConfigured)
   const [authLoading, setAuthLoading] = useState(false)
   const [authError, setAuthError] = useState('')
+  const [pendingInvite, setPendingInvite] = useState(readPendingInvitation)
+  const [pendingUsernameInvite, setPendingUsernameInvite] = useState(
+    readUsernameInvitation,
+  )
+  const [inviteClaimError, setInviteClaimError] = useState('')
   const [academySession, setAcademySession] = useState<AcademySession | null>(
     null,
   )
   const [catalogs, setCatalogs] = useState(emptyAcademyCatalogs)
   const [students, setStudents] = useState<Student[]>([])
+  const [teachers, setTeachers] = useState<Teacher[]>([])
+  const [teachersLoading, setTeachersLoading] = useState(false)
+  const [teachersError, setTeachersError] = useState('')
   const [dataLoading, setDataLoading] = useState(false)
   const [dataError, setDataError] = useState('')
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
@@ -264,6 +305,8 @@ function App() {
           setAcademySession(null)
           setCatalogs(emptyAcademyCatalogs)
           setStudents([])
+          setTeachers([])
+          setTeachersError('')
           setFinanceDashboard(emptyFinanceDashboard)
           setFinanceError('')
           setStudentFinance(null)
@@ -285,7 +328,32 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!authReady || !user) return
+    if (!authReady || !user || !pendingInvite || pendingUsernameInvite) return
+
+    let cancelled = false
+    void acceptStudentInvitation(pendingInvite)
+      .then(() => {
+        if (cancelled) return
+        clearPendingInvitation()
+        setPendingInvite(null)
+        setInviteClaimError('')
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setInviteClaimError(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível ativar o convite.',
+        )
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [authReady, user, pendingInvite, pendingUsernameInvite])
+
+  useEffect(() => {
+    if (!authReady || !user || pendingInvite || pendingUsernameInvite) return
 
     const currentUser = user
     let cancelled = false
@@ -329,7 +397,10 @@ function App() {
         let nextGraduationError = ''
 
         await Promise.all([
-          loadFinanceDashboard(session.academyId)
+          (session.role === 'professor'
+            ? Promise.resolve(emptyFinanceDashboard)
+            : loadFinanceDashboard(session.academyId)
+          )
             .then((data) => {
               nextFinance = data
             })
@@ -405,7 +476,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [authReady, user])
+  }, [authReady, user, pendingInvite, pendingUsernameInvite])
 
   useEffect(() => {
     if (!academySession || !selectedStudentId) return
@@ -432,7 +503,74 @@ function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [activeSection])
 
-  async function handleLogin(email: string, password: string) {
+  useEffect(() => {
+    if (
+      activeSection !== 'teachers' ||
+      !academySession ||
+      (academySession.role !== 'proprietario' &&
+        academySession.role !== 'administrador')
+    )
+      return
+
+    let cancelled = false
+    void loadTeachers(academySession.academyId)
+      .then((data) => {
+        if (!cancelled) setTeachers(data)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled)
+          setTeachersError(
+            error instanceof Error
+              ? error.message
+              : 'Não foi possível carregar professores.',
+          )
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeSection, academySession])
+
+  async function handleSaveTeacher(input: TeacherInput, existing?: Teacher) {
+    if (
+      !academySession ||
+      !['proprietario', 'administrador'].includes(academySession.role)
+    ) {
+      throw new Error('Sem permissão para alterar professores.')
+    }
+    setTeachersLoading(true)
+    setTeachersError('')
+    try {
+      await saveTeacher(academySession.academyId, input, existing)
+      setTeachers(await loadTeachers(academySession.academyId))
+      await refreshAttendance().catch(() => undefined)
+    } finally {
+      setTeachersLoading(false)
+    }
+  }
+
+  async function handleTeacherFirstPassword(password: string) {
+    if (!supabase) throw new Error('Login indisponível.')
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error)
+      throw new Error('Não foi possível definir a senha. Tente novamente.')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('teacher_access')
+    window.history.replaceState(null, '', url.toString())
+    setTeacherFirstAccess(false)
+  }
+
+  async function handleInviteTeacher(teacher: Teacher) {
+    if (
+      !academySession ||
+      !['proprietario', 'administrador'].includes(academySession.role)
+    ) {
+      throw new Error('Sem permissão para enviar convite.')
+    }
+    await inviteTeacherByEmail(academySession.academyId, teacher.id)
+    setTeachers(await loadTeachers(academySession.academyId))
+  }
+
+  async function handleLogin(identifier: string, password: string) {
     if (!supabase) {
       setAuthError('Configure o Supabase antes de entrar.')
       return
@@ -441,16 +579,96 @@ function App() {
     setAuthLoading(true)
     setAuthError('')
 
+    const email = identifier.includes('@')
+      ? identifier.trim().toLowerCase()
+      : usernameToEmail(identifier)
+    if (!email) {
+      setAuthError('Informe um nome de usuário válido ou um e-mail.')
+      setAuthLoading(false)
+      return
+    }
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     })
 
     if (error) {
-      setAuthError('E-mail ou senha inválidos, ou acesso indisponível.')
+      setAuthError('Usuário/e-mail ou senha inválidos, ou acesso indisponível.')
     }
 
     setAuthLoading(false)
+  }
+
+  async function handleUsernameActivation(password: string, username?: string) {
+    if (!pendingUsernameInvite) throw new Error('Convite não disponível.')
+    return activateUsernameInvitation(pendingUsernameInvite, password, username)
+  }
+
+  function handleFinishUsernameInvite() {
+    clearUsernameInvitation()
+    setPendingUsernameInvite(null)
+  }
+
+  async function handleSwitchUsernameAccount() {
+    if (!supabase) return
+    const { error } = await supabase.auth.signOut()
+    if (error) throw new Error('Não foi possível sair da conta atual.')
+  }
+
+  async function handleInviteSignup(email: string, password: string) {
+    if (!supabase || !pendingInvite) throw new Error('Convite indisponível.')
+
+    const redirectUrl = new URL(window.location.origin + '/')
+    redirectUrl.searchParams.set('convite', pendingInvite)
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: redirectUrl.toString() },
+    })
+    if (error) throw new Error(error.message)
+    return Boolean(data.session)
+  }
+
+  async function handleInviteLogin(email: string, password: string) {
+    if (!supabase) throw new Error('Supabase não configurado.')
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+    if (error)
+      throw new Error(
+        'E-mail ou senha inválidos, ou e-mail ainda não confirmado.',
+      )
+    return true
+  }
+
+  function handleDiscardInvite() {
+    clearPendingInvitation()
+    setPendingInvite(null)
+    setInviteClaimError('')
+  }
+
+  async function handleSwitchInviteAccount() {
+    if (!supabase) return
+    await supabase.auth.signOut()
+    setInviteClaimError('')
+  }
+
+  function handleRetryInvite() {
+    if (!pendingInvite) return
+    setInviteClaimError('')
+    void acceptStudentInvitation(pendingInvite)
+      .then(() => {
+        clearPendingInvitation()
+        setPendingInvite(null)
+      })
+      .catch((error: unknown) => {
+        setInviteClaimError(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível ativar o convite.',
+        )
+      })
   }
 
   async function handleLogout() {
@@ -740,6 +958,34 @@ function App() {
     return <LoginPage configurationMissing onLogin={async () => undefined} />
   }
 
+  if (pendingUsernameInvite) {
+    return (
+      <UsernameActivationPage
+        invitation={pendingUsernameInvite}
+        userIsLoggedIn={Boolean(user)}
+        onSubmit={handleUsernameActivation}
+        onDiscard={handleFinishUsernameInvite}
+        onFinished={handleFinishUsernameInvite}
+        onSwitchAccount={handleSwitchUsernameAccount}
+      />
+    )
+  }
+
+  if (pendingInvite) {
+    return (
+      <InviteAcceptancePage
+        claimError={inviteClaimError}
+        claiming={Boolean(user)}
+        onCreateAccount={handleInviteSignup}
+        onDiscard={handleDiscardInvite}
+        onLogin={handleInviteLogin}
+        onRetry={handleRetryInvite}
+        onSwitchAccount={handleSwitchInviteAccount}
+        user={user}
+      />
+    )
+  }
+
   if (!user) {
     return (
       <LoginPage
@@ -764,6 +1010,10 @@ function App() {
         </Button>
       </div>
     )
+  }
+
+  if (academySession.role === 'professor' && teacherFirstAccess) {
+    return <TeacherFirstAccessPage onSave={handleTeacherFirstPassword} />
   }
 
   if (academySession.role === 'aluno') {
@@ -835,37 +1085,48 @@ function App() {
               <span className="sidebar__label">{group.label}</span>
 
               <nav aria-label={group.label}>
-                {group.items.map((item) => {
-                  const Icon = item.icon
-
-                  return (
-                    <button
-                      className={`sidebar__item ${
-                        item.section === activeSection ||
-                        (item.section === 'students' &&
-                          (activeSection === 'student-detail' ||
-                            activeSection === 'student-create'))
-                          ? 'sidebar__item--active'
-                          : ''
-                      }`}
-                      key={item.label}
-                      onClick={() => {
-                        if (item.section) {
-                          if (item.section !== 'graduation') {
-                            setGraduationFocusStudentId(null)
-                          }
-                          setActiveSection(item.section)
-                        }
-                        setMenuOpen(false)
-                      }}
-                      type="button"
-                    >
-                      <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
-
-                      <span>{item.label}</span>
-                    </button>
+                {group.items
+                  .filter((item) =>
+                    academySession.role === 'professor'
+                      ? [
+                          'dashboard',
+                          'classes',
+                          'attendance',
+                          'graduation',
+                        ].includes(item.section ?? '')
+                      : true,
                   )
-                })}
+                  .map((item) => {
+                    const Icon = item.icon
+
+                    return (
+                      <button
+                        className={`sidebar__item ${
+                          item.section === activeSection ||
+                          (item.section === 'students' &&
+                            (activeSection === 'student-detail' ||
+                              activeSection === 'student-create'))
+                            ? 'sidebar__item--active'
+                            : ''
+                        }`}
+                        key={item.label}
+                        onClick={() => {
+                          if (item.section) {
+                            if (item.section !== 'graduation') {
+                              setGraduationFocusStudentId(null)
+                            }
+                            setActiveSection(item.section)
+                          }
+                          setMenuOpen(false)
+                        }}
+                        type="button"
+                      >
+                        <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+
+                        <span>{item.label}</span>
+                      </button>
+                    )
+                  })}
               </nav>
             </div>
           ))}
@@ -945,7 +1206,19 @@ function App() {
                 : students
             }
           />
-        ) : activeSection === 'finance' ? (
+        ) : activeSection === 'teachers' &&
+          (academySession.role === 'proprietario' ||
+            academySession.role === 'administrador') ? (
+          <TeachersPage
+            catalogs={catalogs}
+            teachers={teachers}
+            loading={teachersLoading}
+            error={teachersError}
+            onSave={handleSaveTeacher}
+            onInvite={handleInviteTeacher}
+          />
+        ) : activeSection === 'finance' &&
+          academySession.role !== 'professor' ? (
           <FinancePage
             data={financeDashboard}
             error={financeError}
@@ -967,7 +1240,8 @@ function App() {
             onTogglePresence={handleTogglePresence}
             students={students}
           />
-        ) : activeSection === 'students' ? (
+        ) : activeSection === 'students' &&
+          academySession.role !== 'professor' ? (
           <StudentsPage
             catalogs={catalogs}
             notice={studentsNotice}
@@ -975,14 +1249,21 @@ function App() {
             onOpenStudent={handleOpenStudent}
             students={students}
           />
-        ) : activeSection === 'student-create' ? (
+        ) : activeSection === 'student-create' &&
+          academySession.role !== 'professor' ? (
           <StudentCreatePage
             catalogs={catalogs}
             onCancel={handleBackToStudents}
             onCreateStudent={handleCreateStudent}
           />
-        ) : activeSection === 'student-detail' && selectedStudent ? (
+        ) : activeSection === 'student-detail' &&
+          selectedStudent &&
+          academySession.role !== 'professor' ? (
           <StudentDetailPage
+            canInviteStudent={
+              academySession.role === 'proprietario' ||
+              academySession.role === 'administrador'
+            }
             catalogs={catalogs}
             financeData={studentFinance ?? undefined}
             financeLoading={studentFinanceLoading}
@@ -999,6 +1280,7 @@ function App() {
             data={attendanceHub}
             displayName={displayName}
             onOpenAttendance={() => setActiveSection('attendance')}
+            onOpenClasses={() => setActiveSection('classes')}
             onStartCall={handleStartAttendanceCall}
           />
         ) : (
@@ -1310,20 +1592,31 @@ function App() {
           <span>Início</span>
         </button>
 
-        <button
-          className={`mobile-nav__item ${
-            activeSection === 'students' ||
-            activeSection === 'student-detail' ||
-            activeSection === 'student-create'
-              ? 'mobile-nav__item--active'
-              : ''
-          }`}
-          onClick={() => setActiveSection('students')}
-          type="button"
-        >
-          <Users aria-hidden="true" size={20} />
-          <span>Alunos</span>
-        </button>
+        {academySession.role === 'professor' ? (
+          <button
+            className={`mobile-nav__item ${activeSection === 'classes' ? 'mobile-nav__item--active' : ''}`}
+            onClick={() => setActiveSection('classes')}
+            type="button"
+          >
+            <CalendarDays aria-hidden="true" size={20} />
+            <span>Turmas</span>
+          </button>
+        ) : (
+          <button
+            className={`mobile-nav__item ${
+              activeSection === 'students' ||
+              activeSection === 'student-detail' ||
+              activeSection === 'student-create'
+                ? 'mobile-nav__item--active'
+                : ''
+            }`}
+            onClick={() => setActiveSection('students')}
+            type="button"
+          >
+            <Users aria-hidden="true" size={20} />
+            <span>Alunos</span>
+          </button>
+        )}
 
         {academySession.role === 'professor' ? (
           <button

@@ -1,0 +1,157 @@
+.invite-accept-page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 26px 18px;
+  background:
+    radial-gradient(circle at 85% 0%, #ffeded, transparent 38%), #f6f7f9;
+}
+
+.invite-accept-card {
+  width: min(100%, 450px);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid #e9ecf0;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 14px 54px #10182810;
+}
+
+.invite-accept-brand {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  margin-bottom: 32px;
+}
+.invite-accept-brand__mark {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  border-radius: 11px;
+  background: #e10606;
+  color: white;
+  font-weight: 850;
+}
+.invite-accept-brand strong,
+.invite-accept-brand small {
+  display: block;
+}
+.invite-accept-brand strong {
+  color: #141414;
+}
+.invite-accept-brand small {
+  color: #667085;
+  font-size: 11px;
+}
+.invite-accept-content {
+  display: grid;
+  gap: 16px;
+}
+.invite-accept-kicker {
+  color: #e10606;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.invite-accept-content h1 {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 33px);
+  line-height: 1.12;
+  color: #111;
+  letter-spacing: -0.04em;
+}
+.invite-accept-content p {
+  margin: 0;
+  color: #576071;
+  line-height: 1.58;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.invite-accept-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+}
+.invite-accept-form label {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #31353c;
+}
+.invite-accept-form label > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid #d9dfe6;
+  border-radius: 10px;
+  color: #687385;
+}
+.invite-accept-form input {
+  min-height: 46px;
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 400;
+  color: #141414;
+}
+.invite-accept-form .button {
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 5px;
+}
+.invite-accept-toggle,
+.invite-accept-discard {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.invite-accept-toggle {
+  justify-self: center;
+  color: #cf0000;
+  font-size: 13px;
+  font-weight: 700;
+}
+.invite-accept-discard {
+  margin-top: 30px;
+  color: #697386;
+  font-size: 12px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.invite-accept-error {
+  padding: 12px;
+  border: 1px solid #f2b4b1;
+  background: #fff1f0;
+  color: #b42318;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.invite-accept-progress {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  color: #087d50;
+  font-size: 13px;
+}
+
+.invite-accept-password-visibility {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  padding: 10px;
+  cursor: pointer;
+}
+.invite-accept-password-visibility:hover {
+  color: #e10606;
+}

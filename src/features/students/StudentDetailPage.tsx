@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Clock,
   GraduationCap,
+  Link2,
   Pencil,
   Phone,
   Save,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 
 import Button from '../../components/Button'
+import StudentInviteDialog from '../invitations/StudentInviteDialog'
 import {
   formatCurrency as formatFinanceCurrency,
   formatPaymentDateTime,
@@ -50,6 +52,7 @@ type StudentDetailPageProps = {
   financeLoading?: boolean
   graduationHistory?: GraduationHistoryEntry[]
   onOpenGraduation?: (studentId: string) => void
+  canInviteStudent?: boolean
 }
 
 type StudentEditDraft = {
@@ -143,6 +146,7 @@ function StudentDetailPage({
   financeLoading = false,
   graduationHistory = [],
   onOpenGraduation,
+  canInviteStudent = false,
 }: StudentDetailPageProps) {
   const [activeTab, setActiveTab] = useState<StudentDetailTab>('Visão geral')
   const [isEditing, setIsEditing] = useState(false)
@@ -153,6 +157,7 @@ function StudentDetailPage({
   const [saveMessage, setSaveMessage] = useState('')
   const [saveError, setSaveError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [inviteOpen, setInviteOpen] = useState(false)
 
   const financeClass = getFinanceClass(student.finance)
   const className = getClassName(catalogs, student.classId)
@@ -245,6 +250,14 @@ function StudentDetailPage({
 
   return (
     <section className="student-detail-page">
+      {inviteOpen && (
+        <StudentInviteDialog
+          onClose={() => setInviteOpen(false)}
+          studentId={student.id}
+          studentName={student.name}
+          hasPortalAccess={Boolean(student.hasPortalAccess)}
+        />
+      )}
       <div className="student-detail-page__back-row">
         <button className="student-detail-back" onClick={onBack} type="button">
           <ArrowLeft aria-hidden="true" size={17} />
@@ -280,6 +293,23 @@ function StudentDetailPage({
             <span aria-hidden="true" />
             {student.finance}
           </span>
+
+          {canInviteStudent && (
+            <>
+              {student.hasPortalAccess && (
+                <span className="student-profile-access-active">
+                  <CheckCircle2 aria-hidden="true" size={16} />
+                  Acesso ativo
+                </span>
+              )}
+              <Button onClick={() => setInviteOpen(true)} variant="secondary">
+                <Link2 aria-hidden="true" size={16} />
+                {student.hasPortalAccess
+                  ? 'Recuperar acesso'
+                  : 'Convidar para o Tring'}
+              </Button>
+            </>
+          )}
 
           <Button onClick={handleStartEditing} variant="secondary">
             <Pencil aria-hidden="true" size={16} />
